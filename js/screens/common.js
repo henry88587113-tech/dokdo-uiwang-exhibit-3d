@@ -11,7 +11,7 @@ export function headerHtml(active = 'home') {
   return `<header class="site-header notranslate" translate="no">
     <div class="header-inner">
       <a class="back-hub" href="${HUB_URL}" target="_blank" rel="noopener noreferrer" title="PLAY ON 3D 허브로 이동">← PLAY ON 3D</a>
-      <a class="brand-mini" href="#/" title="${esc(t('독도 3D 전시관'))}"><span class="bm-mark">독도</span><span class="bm-name">3D ${esc(t('전시관'))}</span></a>
+      <a class="brand-mini" href="#/" title="Dokdo 3D Exhibition"><span class="bm-mark">독도</span><span class="bm-name">DOKDO <b>3D</b></span></a>
       <nav class="hnav" aria-label="Main">
         <a href="#/" class="hnav-home${on('home')}">🏠 ${esc(t('홈'))}</a>
         <a href="#/exhibit" class="${on('exhibit')}">${esc(t('3D 전시관'))}</a>
@@ -58,6 +58,7 @@ export function openCinemaModal(video) {
       <button type="button" class="ch-x" data-cinema-close>✕ ${esc(t('닫기'))}</button>
     </div>
     <div class="cinema-player">
+      <div class="cinema-poster" style="background-image:url('https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/hqdefault.jpg')"><span class="cp-play" aria-hidden="true"></span><span class="cp-tag">▶ YouTube · ${esc(title)}</span></div>
       <iframe id="youtube-cinema-iframe" src="${src}" title="${esc(title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
     </div>
     <div class="cinema-foot">

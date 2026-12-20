@@ -17,6 +17,7 @@ const CORE = [
   `./js/data/i18n-dict.js?v=${V}`,
   `./js/data/content.js?v=${V}`,
   `./js/screens/home.js?v=${V}`,
+  `./js/screens/common.js?v=${V}`,
   `./js/screens/exhibit.js?v=${V}`,
   `./js/screens/video.js?v=${V}`,
   `./js/screens/guestbook.js?v=${V}`,

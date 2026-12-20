@@ -51,8 +51,17 @@ function render() {
   }
   document.documentElement.dataset.route = r.name;
   try { mountLangSwitch(root); mountInstallButtons(root); } catch (e) { console.warn('[pwa]', e && e.message); }
+  syncHeaderHeight();
   window.scrollTo(0, 0);
 }
+
+// 헤더 실제 높이를 CSS 변수(--header-h)에 반영 → 모바일 2줄 헤더에서도 3D 화면·HUD가 화면 안에 꼭 맞습니다.
+function syncHeaderHeight() {
+  const h = document.querySelector('.site-header');
+  if (!h) return;
+  document.documentElement.style.setProperty('--header-h', Math.round(h.getBoundingClientRect().height) + 'px');
+}
+window.addEventListener('resize', () => { clearTimeout(window.__hdrT); window.__hdrT = setTimeout(syncHeaderHeight, 120); });
 
 window.addEventListener('hashchange', render);
 

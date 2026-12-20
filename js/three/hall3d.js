@@ -78,7 +78,7 @@ export function mountHall(container, opts = {}) {
 
   // ---------- renderer / scene ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.setSize(container.clientWidth || 960, container.clientHeight || 560, false);
   renderer.domElement.setAttribute('aria-label', '3D 독도 전시관');
   renderer.domElement.tabIndex = 0;
@@ -231,12 +231,15 @@ export function mountHall(container, opts = {}) {
   led.mesh.position.set(0, 5.0, -HALL.z + 0.23);
   led.mesh.userData = { type: 'screen' };
   scene.add(led.mesh); interactables.push(led.mesh);
-  records.push({ kind: 'screen', plane: led });
+  const ledRec = { kind: 'screen', ...led };
+  records.push(ledRec);
 
-  // LED под-band (title strip)
+  // LED under-band (title strip)
   const ledBand = makeCanvasPlane(12.4, 0.72, 1280, 76);
   ledBand.mesh.position.set(0, 0.62, -HALL.z + 0.23); scene.add(ledBand.mesh);
-  records.push({ kind: 'ledBand', plane: ledBand });
+  const ledBandRec = { kind: 'ledBand', ...ledBand };
+  records.push(ledBandRec);
+  drawLed(); drawLedBand(ledBandRec);
 
   // north wall side photo banners (non-interactive atmosphere)
   function wallPhoto(src, x, y, z, w, h, rotY) {
@@ -420,7 +423,7 @@ export function mountHall(container, opts = {}) {
     g.fillStyle = '#f0d27a'; g.fillRect(0, 0, W, 3); g.fillRect(0, H - 3, W, 3);
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
     g.font = `800 30px ${SERIF}`;
-    g.fillText(ellipsis(g, 'DOKDO DIGITAL EXHIBITION HALL  ·  ' + L(ZONE_MAP.history.title).slice(0, 0) + (opts.getOrgName ? opts.getOrgName() : ''), W - 40), W / 2, H / 2 + 1);
+    g.fillText(ellipsis(g, 'DOKDO DIGITAL EXHIBITION HALL  ·  ' + (opts.getOrgName ? opts.getOrgName() : ''), W - 40), W / 2, H / 2 + 1);
   }
 
   // ---------- LED screen ----------
@@ -560,7 +563,7 @@ export function mountHall(container, opts = {}) {
   scene.add(avatar);
 
   const state = {
-    x: 0, z: 9.6, yaw: 0, // yaw 0 → 북쪽(-z) 바라봄
+    x: 0, z: 6.4, yaw: 0, // yaw 0 → 북쪽(-z) 바라봄
     target: null, moving: false, bob: 0, zone: 'hall',
     camPos: new THREE.Vector3(0, 7.2, 11.2), camLook: new THREE.Vector3(0, 2.8, -4),
     hovered: null,
@@ -570,7 +573,7 @@ export function mountHall(container, opts = {}) {
   const clock = new THREE.Clock();
 
   function computeZone() {
-    if (state.z > 8.6) return state.x < 0 ? 'uiwang' : 'cert';
+    if (state.z > 10.0) return state.x < 0 ? 'uiwang' : 'cert';
     if (state.x < -11.0) return 'history';
     if (state.x > 11.0) return 'eco';
     return 'hall';
@@ -588,8 +591,8 @@ export function mountHall(container, opts = {}) {
     avatar.position.set(state.x, 0, state.z); avatar.rotation.y = state.yaw;
     // snap camera to the new side
     const south = zoneId === 'uiwang' || zoneId === 'cert';
-    state.camPos.set(clampCamX(state.x * 0.55), 7.3, south ? Math.max(-11.4, state.z - 9.2) : Math.min(11.8, state.z + 8.8));
-    state.camLook.set(state.x * 0.7, 2.9, state.z + (south ? 2.6 : -2.2));
+    state.camPos.set(clampCamX(state.x), 7.3, south ? Math.max(-11.4, state.z - 9.2) : Math.min(11.8, state.z + 8.8));
+    state.camLook.set(state.x, south ? 3.1 : 4.0, state.z + (south ? 2.8 : -4.2));
     setZone(computeZone());
   }
   function clampCamX(x) { return Math.max(-13.5, Math.min(13.5, x)); }
@@ -671,7 +674,9 @@ export function mountHall(container, opts = {}) {
   function resize() {
     const w = container.clientWidth || 960, h = container.clientHeight || 560;
     renderer.setSize(w, h, false);
-    camera.aspect = w / h; camera.updateProjectionMatrix();
+    camera.aspect = w / h;
+    camera.fov = w / h < 0.7 ? 74 : (w / h < 0.9 ? 64 : 50);
+    camera.updateProjectionMatrix();
   }
   const ro = (typeof ResizeObserver !== 'undefined') ? new ResizeObserver(() => resize()) : null;
   if (ro) ro.observe(container);
@@ -718,13 +723,13 @@ export function mountHall(container, opts = {}) {
     // zone
     setZone(computeZone());
     // camera follow (south strip → camera moves to north side looking south)
-    const south = state.z > 8.2;
+    const south = state.z > 9.6;
     const wantPos = new THREE.Vector3(
-      clampCamX(state.x * 0.55),
+      clampCamX(state.x),
       7.3,
       south ? Math.max(-11.2, state.z - 9.4) : Math.min(11.9, state.z + 8.9)
     );
-    const wantLook = new THREE.Vector3(state.x * 0.7, 2.9, state.z + (south ? 2.8 : -2.4));
+    const wantLook = new THREE.Vector3(state.x, south ? 3.1 : 4.0, state.z + (south ? 2.8 : -4.2));
     const k = 1 - Math.exp(-dt * 5.5);
     state.camPos.lerp(wantPos, k); state.camLook.lerp(wantLook, k);
     camera.position.copy(state.camPos); camera.lookAt(state.camLook);
@@ -759,7 +764,7 @@ export function mountHall(container, opts = {}) {
     },
     refreshLed() { drawLed(); },
     refreshBoard() { const r = records.find((x) => x.kind === 'board'); if (r) { drawBoardPanel(r); r.tex.needsUpdate = true; } },
-    faceItem(id) { const rec = records.find((r) => r.kind === 'item' && r.item.id === id); if (!rec) return; const wp = new THREE.Vector3(); rec.mesh.getWorldPosition(wp); walkTo(wp.x + (wp.x < 0 ? 2.4 : wp.x > 0 ? -2.4 : 0), wp.z + (wp.z > 12 ? -2.6 : 0)); },
+    faceItem(id) { const rec = records.find((r) => r.kind === 'item' && r.item.id === id); if (!rec) return; const wp = new THREE.Vector3(); rec.mesh.getWorldPosition(wp); walkTo(wp.x + (wp.x < 0 ? 3.2 : wp.x > 0 ? -3.2 : 0), wp.z + (wp.z > 12 ? -2.6 : 1.6)); },
     resize,
     destroy() {
       destroyed = true; cancelAnimationFrame(raf); if (hoverRaf) cancelAnimationFrame(hoverRaf);

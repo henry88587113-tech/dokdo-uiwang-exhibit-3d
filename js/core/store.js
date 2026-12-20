@@ -9,7 +9,7 @@ export const DEFAULT_VIDEO = {
   id: 'mEF9FDh4nZc',
   url: 'https://www.youtube.com/watch?v=mEF9FDh4nZc',
   title: 'Dokdo, Beautiful Island of Korea',
-  channel: '외교부 Ministry of Foreign Affairs, Korea',
+  channel: 'Ministry of Foreign Affairs, Republic of Korea',
   note: '대한민국 외교부 공식 영상 · 다국어 자막(영어·베트남어·인도네시아어 등) 제공',
 };
 
