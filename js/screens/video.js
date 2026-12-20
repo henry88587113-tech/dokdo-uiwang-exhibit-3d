@@ -1,10 +1,10 @@
 // 3D 디지털 독도 전시관 — 유튜브 영상 페이지 (#/video)
-import { t, getLang } from '../core/i18n.js?v=20261220-vmove1';
-import { esc } from '../core/ui.js?v=20261220-vmove1';
-import { getYoutube } from '../core/store.js?v=20261220-vmove1';
-import { PHOTO } from '../data/content.js?v=20261220-vmove1';
-import { headerHtml, footerHtml, bindCommon } from './common.js?v=20261220-vmove1';
-import { ytThumbSrc, mountYtThumbs } from '../core/ytthumb.js?v=20261220-vmove1';
+import { t, getLang } from '../core/i18n.js?v=20261220-uxfix1';
+import { esc } from '../core/ui.js?v=20261220-uxfix1';
+import { getYoutube } from '../core/store.js?v=20261220-uxfix1';
+import { PHOTO } from '../data/content.js?v=20261220-uxfix1';
+import { headerHtml, footerHtml, bindCommon } from './common.js?v=20261220-uxfix1';
+import { ytThumbSrc, mountYtThumbs } from '../core/ytthumb.js?v=20261220-uxfix1';
 
 export function mountVideo(root) {
   const v = getYoutube();

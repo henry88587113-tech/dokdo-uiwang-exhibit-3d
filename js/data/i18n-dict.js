@@ -180,7 +180,7 @@ export const DICT = {
   '클릭하면 16:9 큰 화면으로 재생됩니다': ['Click to play in a big 16:9 view', 'クリックすると16:9の大画面で再生されます', '点击以16:9大画面播放', 'Nhấn để phát ở màn hình 16:9', 'Klik untuk memutar di layar 16:9', 'Clic para reproducir en pantalla grande 16:9'],
   '드래그: 시점 회전 · 탭: 패널 보기': ['Drag: rotate view · Tap: open panel', 'ドラッグ：視点回転・タップ：パネルを開く', '拖动：旋转视角 · 点击：查看展板', 'Kéo: xoay góc nhìn · Nhấn: xem bảng', 'Seret: putar pandangan · Ketuk: buka panel', 'Arrastra: girar vista · Toca: abrir panel'],
   '드래그: 시점 회전 · 바닥 클릭: 이동 · 방향키: 걷기 · 패널 클릭: 확대': ['Drag: rotate view · Click floor: move · Arrows: walk · Click panel: enlarge', 'ドラッグ：視点回転・床クリック：移動・矢印：歩く・パネルクリック：拡大', '拖动：旋转视角 · 点击地面：移动 · 方向键：行走 · 点击展板：放大', 'Kéo: xoay góc nhìn · Nhấn sàn: di chuyển · Mũi tên: đi bộ · Nhấn bảng: phóng to', 'Seret: putar pandangan · Klik lantai: bergerak · Panah: jalan · Klik panel: perbesar', 'Arrastra: girar vista · Clic en suelo: moverse · Flechas: caminar · Clic en panel: ampliar'],
-  // ---------- WebGL 안전 화면 · 2D 전시관 (20261220-vmove1) ----------
+  // ---------- WebGL 안전 화면 · 2D 전시관 (20261220-uxfix1) ----------
   '3D 화면을 열 수 없어요': ['3D view cannot be opened', '3D画面を開けません', '无法打开3D画面', 'Không thể mở màn hình 3D', 'Tidak dapat membuka tampilan 3D', 'No se puede abrir la vista 3D'],
   '이 기기·브라우저에서 3D 화면을 열지 못했어요. [다시 시도]를 누르거나, 아래 버튼으로 2D 전시관을 바로 볼 수 있어요.': ['This device or browser could not open the 3D view. Press [Try again], or open the 2D gallery right away with the button below.', 'この端末・ブラウザでは3D画面を開けませんでした。「もう一度試す」を押すか、下のボタンから2D展示館をすぐに見られます。', '这台设备或浏览器无法打开3D画面。请按[重试]，或点下方按钮直接查看2D展览馆。', 'Thiết bị hoặc trình duyệt này không mở được màn hình 3D. Nhấn [Thử lại], hoặc mở ngay phòng trưng bày 2D bằng nút bên dưới.', 'Perangkat atau peramban ini tidak dapat membuka tampilan 3D. Tekan [Coba lagi], atau buka galeri 2D sekarang dengan tombol di bawah.', 'Este dispositivo o navegador no pudo abrir la vista 3D. Pulsa [Reintentar] o abre la sala 2D ahora con el botón de abajo.'],
   '다시 시도': ['Try again', 'もう一度試す', '重试', 'Thử lại', 'Coba lagi', 'Reintentar'],
@@ -191,7 +191,7 @@ export const DICT = {
   '홈으로 돌아가기': ['Back to home', 'ホームに戻る', '返回首页', 'Về trang chủ', 'Kembali ke beranda', 'Volver al inicio'],
   '3D 전시관으로 돌아가기': ['Back to the 3D hall', '3D展示館に戻る', '返回3D展览馆', 'Quay lại phòng trưng bày 3D', 'Kembali ke galeri 3D', 'Volver a la sala 3D'],
   '지금은 2D 전시관으로 보고 있어요': ['You are viewing the 2D gallery', '現在2D展示館で表示しています', '正在以2D展览馆查看', 'Bạn đang xem phòng trưng bày 2D', 'Anda sedang melihat galeri 2D', 'Estás viendo la sala 2D'],
-  // ---------- 공통 2모드 조작 · 정밀 연속 이동 (20261220-vmove1) ----------
+  // ---------- 공통 2모드 조작 · 정밀 연속 이동 (20261220-uxfix1) ----------
   '말로 움직이기': ['Move by voice', '音声で動く', '语音移动', 'Di chuyển bằng giọng nói', 'Gerak dengan suara', 'Moverse por voz'],
   '자판으로 움직이기': ['Move by keyboard', 'キーボードで動く', '键盘移动', 'Di chuyển bằng bàn phím', 'Gerak dengan papan ketik', 'Moverse con teclado'],
   '명령을 입력하거나 🎤로 말하세요. 예) 일어나서 역사관 정면 봐': ['Type a command or speak 🎤. e.g. Stand up and face the History Hall', '命令を入力するか🎤で話してください。例：立って歴史館を正面から見て', '输入命令或点🎤说话。例：站起来正对历史馆', 'Nhập lệnh hoặc nói bằng 🎤. VD: Đứng lên rồi nhìn thẳng Lịch sử Dokdo', 'Ketik perintah atau bicara lewat 🎤. Mis. Berdiri lalu lihat Sejarah Dokdo', 'Escribe un comando o habla con 🎤. Ej.: Levántate y mira de frente la Historia de Dokdo'],

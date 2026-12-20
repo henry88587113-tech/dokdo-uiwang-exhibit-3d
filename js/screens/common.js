@@ -1,9 +1,9 @@
 // 3D 디지털 독도 전시관 — 공통 헤더 · 모달(시네마 유튜브 · 패널 확대 · 사용법 · 출처)
-import { openModal, closeModal, esc, ICON_X } from '../core/ui.js?v=20261220-vmove1';
-import { t, L, getLang, langSwitchHtml } from '../core/i18n.js?v=20261220-vmove1';
-import { SOURCES, SOURCE_MAP, ZONE_MAP, PHOTO } from '../data/content.js?v=20261220-vmove1';
-import { getYoutube, getUploads } from '../core/store.js?v=20261220-vmove1';
-import { ytThumbSrc, mountYtThumbs } from '../core/ytthumb.js?v=20261220-vmove1';
+import { openModal, closeModal, esc, ICON_X } from '../core/ui.js?v=20261220-uxfix1';
+import { t, L, getLang, langSwitchHtml } from '../core/i18n.js?v=20261220-uxfix1';
+import { SOURCES, SOURCE_MAP, ZONE_MAP, PHOTO } from '../data/content.js?v=20261220-uxfix1';
+import { getYoutube, getUploads } from '../core/store.js?v=20261220-uxfix1';
+import { ytThumbSrc, mountYtThumbs } from '../core/ytthumb.js?v=20261220-uxfix1';
 
 export const HUB_URL = 'https://henry88587113-tech.github.io/playon-3d/#/';
 

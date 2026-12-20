@@ -1,14 +1,14 @@
 // 3D 디지털 독도 전시관 — 3D 전시관 화면 (#/exhibit) · 2D 전시관(#/exhibit?view=2d) · WebGL 안전 화면
-import { t, L, getLang } from '../core/i18n.js?v=20261220-vmove1';
-import { esc, isModalOpen, toast, openModal, closeModal, ICON_RESET } from '../core/ui.js?v=20261220-vmove1';
-import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, EXHIBIT_TITLE, ORG_NAME, PHOTO } from '../data/content.js?v=20261220-vmove1';
-import { getYoutube, getUploads, listGuestbook } from '../core/store.js?v=20261220-vmove1';
-import { headerHtml, footerHtml, bindCommon, openCinemaModal, openItemModal } from './common.js?v=20261220-vmove1';
-import { mountHall } from '../three/hall3d.js?v=20261220-vmove1';
-import { createActionQueue } from '../core/action-queue.js?v=20261220-vmove1';
-import { mountModeToggle } from '../core/control-mode.js?v=20261220-vmove1';
-import { parseVCommands, VCHAIN_CHIPS } from '../data/vmove-commands.js?v=20261220-vmove1';
-import { isWebGLError, reportWebGLError, webglFallbackHtml, bindWebGLFallback } from '../core/webgl-fallback.js?v=20261220-vmove1';
+import { t, L, getLang } from '../core/i18n.js?v=20261220-uxfix1';
+import { esc, isModalOpen, toast, openModal, closeModal, ICON_RESET } from '../core/ui.js?v=20261220-uxfix1';
+import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, EXHIBIT_TITLE, ORG_NAME, PHOTO } from '../data/content.js?v=20261220-uxfix1';
+import { getYoutube, getUploads, listGuestbook } from '../core/store.js?v=20261220-uxfix1';
+import { headerHtml, footerHtml, bindCommon, openCinemaModal, openItemModal } from './common.js?v=20261220-uxfix1';
+import { mountHall } from '../three/hall3d.js?v=20261220-uxfix1';
+import { createActionQueue } from '../core/action-queue.js?v=20261220-uxfix1';
+import { mountModeToggle } from '../core/control-mode.js?v=20261220-uxfix1';
+import { parseVCommands, VCHAIN_CHIPS } from '../data/vmove-commands.js?v=20261220-uxfix1';
+import { isWebGLError, reportWebGLError, webglFallbackHtml, bindWebGLFallback } from '../core/webgl-fallback.js?v=20261220-uxfix1';
 
 const ZONE_LABEL = {
   hall: { icon: '🏛️', key: 'hall' },
@@ -241,6 +241,27 @@ export function mountExhibit(root, app) {
     toast(t('🙇 인사해요!'));
     await ctx.sleep(900);
   }
+  // 자연스러운 방향 이동 · 회전 · 멈춰 ("왼쪽으로가" → 역사관 방향 회전+이동)
+  async function runDirStep(dir, ctx) {
+    if (hall.seated) { hall.standUp(); await ctx.sleep(100); }
+    const labels = { left: '⬅️ 왼쪽으로 가요', right: '➡️ 오른쪽으로 가요', forward: '⬆️ 앞으로 가요', back: '⬇️ 뒤로 가요' };
+    toast(t(labels[dir] || '이동 중'));
+    const ok = await walkUntil((done) => hall.walkDir(dir, { onArrive: done }));
+    if (ctx.cancelled() || !ok) return;
+    await ctx.sleep(100);
+  }
+  async function runTurnStep(dir, ctx) {
+    if (hall.seated) { hall.standUp(); await ctx.sleep(80); }
+    hall.turnBy(dir === 'left' ? Math.PI / 2 : -Math.PI / 2);
+    toast(dir === 'left' ? '🔄 ⬅️ 왼쪽을 봐요' : '🔄 ➡️ 오른쪽을 봐요');
+    await ctx.sleep(420);
+  }
+  async function runStopStep(ctx) {
+    hall.stopAll();
+    settleWalk(false);
+    toast(t('⏹️ 멈췄어요'));
+    await ctx.sleep(100);
+  }
   async function runZoneStep(zoneId, look, ctx) {
     if (hall.seated) { hall.standUp(); await ctx.sleep(120); }
     const zid = zoneId || hall.zone || 'hall';
@@ -262,6 +283,9 @@ export function mountExhibit(root, app) {
         if (c.type === 'stand') return runStandStep(ctx);
         if (c.type === 'sit') return runSitStep(ctx);
         if (c.type === 'greet') return runGreetStep(ctx);
+        if (c.type === 'stop') return runStopStep(ctx);
+        if (c.type === 'dir') return runDirStep(c.dir, ctx);
+        if (c.type === 'turn') return runTurnStep(c.dir, ctx);
         if (c.type === 'zone') return runZoneStep(c.zoneId, c.look, ctx);
         return ctx.sleep(0);
       },
@@ -272,6 +296,7 @@ export function mountExhibit(root, app) {
     const txt = (vcmdInput && vcmdInput.value || '').trim();
     if (!txt) { try { vcmdInput && vcmdInput.focus(); } catch (_) {} return; }
     if (hudHover) hudHover.classList.remove('show');
+    try { vcmdInput && vcmdInput.blur(); } catch (_) {} // 입력 후 바로 자판 이동이 되도록 포커스 해제
     handleVCommand(txt);
   }
   function renderVChips() {

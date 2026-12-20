@@ -1,10 +1,10 @@
 // 3D 디지털 독도 전시관 — 홈(랜딩)
-import { t, L } from '../core/i18n.js?v=20261220-vmove1';
-import { esc } from '../core/ui.js?v=20261220-vmove1';
-import { ZONES, EXHIBIT_TITLE, ORG_NAME, PHOTO } from '../data/content.js?v=20261220-vmove1';
-import { getYoutube } from '../core/store.js?v=20261220-vmove1';
-import { headerHtml, footerHtml, bindCommon, openCinemaModal, openSourcesModal, openGuideModal, HUB_URL } from './common.js?v=20261220-vmove1';
-import { ytThumbSrc, mountYtThumbs } from '../core/ytthumb.js?v=20261220-vmove1';
+import { t, L } from '../core/i18n.js?v=20261220-uxfix1';
+import { esc } from '../core/ui.js?v=20261220-uxfix1';
+import { ZONES, EXHIBIT_TITLE, ORG_NAME, PHOTO } from '../data/content.js?v=20261220-uxfix1';
+import { getYoutube } from '../core/store.js?v=20261220-uxfix1';
+import { headerHtml, footerHtml, bindCommon, openCinemaModal, openSourcesModal, openGuideModal, HUB_URL } from './common.js?v=20261220-uxfix1';
+import { ytThumbSrc, mountYtThumbs } from '../core/ytthumb.js?v=20261220-uxfix1';
 
 const ZONE_IMG = {
   history: PHOTO.doc1906,

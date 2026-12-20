@@ -27,7 +27,7 @@ python3 -m http.server 8787
 ```
 
 ## 캐시 버전
-모든 CSS/JS `?v=20261220-vmove1`, 서비스워커 `dokdo-exhibit-v3-2026-12-20-vmove1` (network-first).
+모든 CSS/JS `?v=20261220-uxfix1`, 서비스워커 `dokdo-exhibit-v3-2026-12-20-uxfix1` (network-first).
 
 ## 2026-12-20 데스크③ 수리
 - 헤더 언어 선택: 7개국어 칩 → `🌐 한국어 ▾` 드롭다운(터치 42~44px), 모바일 390px 헤더 `? 사용법` 잘림 해소
@@ -35,7 +35,7 @@ python3 -m http.server 8787
 - 3D 캔버스 이모지 → 벡터 아이콘(깨진 글리프 방지), 유튜브 썸네일 `maxresdefault`→`sddefault`→`hqdefault` 우선
 - WebGL 실패 안전 화면(`[다시 시도]` + `[📝 2D 전시관으로 바로 보기]`, `#/exhibit?view=2d` 2D 전시관)
 
-## 2026-12-20 말로/자판 2모드 + 정밀 연속 동선 (v=20261220-vmove1)
+## 2026-12-20 말로/자판 2모드 + 정밀 연속 동선 (v=20261220-uxfix1)
 - 화면 상단 공통 토글 **`[🎤 말로 움직이기 | ⌨️ 자판으로 움직이기]`** (`localStorage 'vmode.mode'` 저장 · 기본 말로 모드)
   - 말로 모드: 큰 명령 입력창 + 연속 명령 칩 강조 / 자판 모드: 방향키·터치 패드·드래그 회전 강조
 - 공통 연속 행동 큐 `js/core/action-queue.js` (`splitChain` · `createActionQueue`) — 한 문장을 순서대로 실행, 수동 조작 시 자동 취소

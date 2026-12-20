@@ -1,8 +1,8 @@
 // 3D 디지털 독도 전시관 — Three.js 박물관 홀 (중앙 LED 스크린 + 4개 전시 구역 + 자유 이동)
 // · 밝은 박물관 조명, 실사 독도 사진 패널, 클릭 확대, WASD/방향키/바닥 클릭/방향 패드/빠른 이동 칩
-import * as THREE from '../vendor/three.module.min.js?v=20261220-vmove1';
-import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, PHOTO } from '../data/content.js?v=20261220-vmove1';
-import { getUploads } from '../core/store.js?v=20261220-vmove1';
+import * as THREE from '../vendor/three.module.min.js?v=20261220-uxfix1';
+import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, PHOTO } from '../data/content.js?v=20261220-uxfix1';
+import { getUploads } from '../core/store.js?v=20261220-uxfix1';
 
 const HALL = { x: 17, z: 13, y: 9.4 };
 const FONT = '"Noto Sans CJK KR","Noto Sans KR","Malgun Gothic",system-ui,sans-serif';
@@ -622,6 +622,25 @@ export function mountHall(container, opts = {}) {
     };
   }
   function cancelWalk() { state.target = null; }
+  // 자연스러운 방향 명령 — 카메라 기준으로 걷기. 왼쪽/오른쪽은 그 방향으로 카메라도 회전+이동(예: 왼쪽으로가 → 역사관 방향)
+  function walkDir(dir, { onArrive = null, dist = 4.2 } = {}) {
+    if (state.seated) standUp();
+    clearHover();
+    const y = state.camYaw;
+    const fx = -Math.sin(y), fz = -Math.cos(y);
+    const rx = Math.cos(y), rz = -Math.sin(y);
+    let dx = 0, dz = 0, turn = 0;
+    if (dir === 'left') { dx = -rx; dz = -rz; turn = Math.PI / 2; }
+    else if (dir === 'right') { dx = rx; dz = rz; turn = -Math.PI / 2; }
+    else if (dir === 'back') { dx = -fx; dz = -fz; turn = Math.PI; }
+    else { dx = fx; dz = fz; }
+    state.restYaw = null;
+    if (turn) turnTo(state.camYawTarget + turn);
+    walkTo(state.x + dx * dist, state.z + dz * dist, { onArrive });
+    return true;
+  }
+  function turnBy(rad) { state.target = null; state.restYaw = null; turnTo(state.camYawTarget + rad); }
+  function stopAll() { keys.clear(); state.target = null; state.restYaw = null; }
   function zoneDef(zoneId) { return zoneId === 'hall' ? { travel: [0, 4.6], look: [0, 4.5, -13] } : ZONE_MAP[zoneId]; }
   // 구역 정면으로 걸어가기: 도착하면 기존 camYaw 정면 회전(turnTo)을 그대로 재사용
   function walkToZone(zoneId, { onArrive = null } = {}) {
@@ -902,6 +921,9 @@ export function mountHall(container, opts = {}) {
     get seated() { return !!state.seated; },
     get benches() { return benches; },
     walkTo(x, z, o = {}) { walkTo(x, z, o); return state.target; },
+    walkDir(dir, o = {}) { return walkDir(dir, o); },
+    turnBy(rad) { turnBy(rad); },
+    stopAll() { stopAll(); },
     walkToZone(zoneId, o = {}) { return walkToZone(zoneId, o); },
     cancelWalk() { cancelWalk(); },
     sitNearestBench() { return sitNearestBench(); },
