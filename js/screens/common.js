@@ -1,9 +1,9 @@
 // 3D 디지털 독도 전시관 — 공통 헤더 · 모달(시네마 유튜브 · 패널 확대 · 사용법 · 출처)
-import { openModal, closeModal, esc } from '../core/ui.js?v=20261220-desk3';
-import { t, L, getLang, langSwitchHtml } from '../core/i18n.js?v=20261220-desk3';
-import { SOURCES, SOURCE_MAP, ZONE_MAP, PHOTO } from '../data/content.js?v=20261220-desk3';
-import { getYoutube, getUploads } from '../core/store.js?v=20261220-desk3';
-import { ytThumbSrc, mountYtThumbs } from '../core/ytthumb.js?v=20261220-desk3';
+import { openModal, closeModal, esc, ICON_X } from '../core/ui.js?v=20261220-vmove1';
+import { t, L, getLang, langSwitchHtml } from '../core/i18n.js?v=20261220-vmove1';
+import { SOURCES, SOURCE_MAP, ZONE_MAP, PHOTO } from '../data/content.js?v=20261220-vmove1';
+import { getYoutube, getUploads } from '../core/store.js?v=20261220-vmove1';
+import { ytThumbSrc, mountYtThumbs } from '../core/ytthumb.js?v=20261220-vmove1';
 
 export const HUB_URL = 'https://henry88587113-tech.github.io/playon-3d/#/';
 
@@ -56,7 +56,7 @@ export function openCinemaModal(video) {
   const html = `
     <div class="cinema-head">
       <b><span class="ch-live">● MAIN LED</span> ${esc(t('대형 LED 스크린 · 유튜브 영상'))}</b>
-      <button type="button" class="ch-x" data-cinema-close>✕ ${esc(t('닫기'))}</button>
+      <button type="button" class="ch-x" data-cinema-close>${ICON_X} ${esc(t('닫기'))}</button>
     </div>
     <div class="cinema-player">
       <div class="cinema-poster"><img class="cinema-poster-img" src="${ytThumbSrc(v.id)}" data-yt-id="${esc(v.id)}" data-yt-fallback="${PHOTO.sunset}" alt="${esc(title)}"><span class="cp-play" aria-hidden="true"></span><span class="cp-tag">▶ YouTube · ${esc(title)}</span></div>
@@ -94,7 +94,7 @@ export function openItemModal(item, zoneId) {
     ? `<div class="detail-actions"><a class="btn btn-ghost btn-sm" href="#/admin" data-close-modal>⚙️ ${esc(t('전용 관리자에서 승인본 올리기'))}</a><button type="button" class="btn btn-primary btn-sm" data-close-modal>${esc(t('닫기'))}</button></div>`
     : `<div class="detail-actions"><button type="button" class="btn btn-primary btn-sm" data-close-modal>${esc(t('닫기'))}</button></div>`;
   const html = `
-    <button type="button" class="modal-close" data-close-modal aria-label="${esc(t('닫기'))}">✕</button>
+    <button type="button" class="modal-close" data-close-modal aria-label="${esc(t('닫기'))}">${ICON_X}</button>
     ${imgBlock}
     <div class="detail-body">
       <div class="db-org">${esc(zone.icon || '')} ${esc(L(zone.title))}</div>
@@ -113,7 +113,7 @@ export function openItemModal(item, zoneId) {
 // ---------------- ❓ 사용법 모달 ----------------
 export function openGuideModal() {
   const html = `
-    <button type="button" class="modal-close" data-close aria-label="${esc(t('닫기'))}">✕</button>
+    <button type="button" class="modal-close" data-close aria-label="${esc(t('닫기'))}">${ICON_X}</button>
     <div class="guide-head">
       <div class="guide-kicker">HOW TO VISIT · ${esc(t('관람 안내'))}</div>
       <h3>${esc(t('3D 전시관 3분 사용법'))}</h3>
@@ -144,7 +144,7 @@ export function openSourcesModal() {
     s.licenseUrl ? `<a href="${esc(s.licenseUrl)}" target="_blank" rel="noopener noreferrer">${esc(s.license)}</a>` : esc(s.license)
   } · <a href="${esc(s.page)}" target="_blank" rel="noopener noreferrer">원본</a></div></div>`).join('');
   const html = `
-    <button type="button" class="modal-close" data-close aria-label="${esc(t('닫기'))}">✕</button>
+    <button type="button" class="modal-close" data-close aria-label="${esc(t('닫기'))}">${ICON_X}</button>
     <div class="sources-head">
       <h3>ⓘ ${esc(t('사진 · 영상 출처와 라이선스'))}</h3>
       <p>${esc(t('이 전시관은 상업적 이용이 가능한 공개 라이선스 사진과 직접 만든 3D 공간·그래픽, 유튜브 공식 임베드만 사용합니다.'))}</p>

@@ -1,8 +1,8 @@
 // 3D 디지털 독도 전시관 — Three.js 박물관 홀 (중앙 LED 스크린 + 4개 전시 구역 + 자유 이동)
 // · 밝은 박물관 조명, 실사 독도 사진 패널, 클릭 확대, WASD/방향키/바닥 클릭/방향 패드/빠른 이동 칩
-import * as THREE from '../vendor/three.module.min.js?v=20261220-desk3';
-import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, PHOTO } from '../data/content.js?v=20261220-desk3';
-import { getUploads } from '../core/store.js?v=20261220-desk3';
+import * as THREE from '../vendor/three.module.min.js?v=20261220-vmove1';
+import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, PHOTO } from '../data/content.js?v=20261220-vmove1';
+import { getUploads } from '../core/store.js?v=20261220-vmove1';
 
 const HALL = { x: 17, z: 13, y: 9.4 };
 const FONT = '"Noto Sans CJK KR","Noto Sans KR","Malgun Gothic",system-ui,sans-serif';
@@ -466,9 +466,7 @@ export function mountHall(container, opts = {}) {
       g.fillStyle = 'rgba(255,255,255,.94)'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
       g.strokeStyle = 'rgba(211,36,44,.9)'; g.lineWidth = 8; g.stroke();
       g.fillStyle = '#d3242c'; g.beginPath(); g.moveTo(cx - 26, cy - 40); g.lineTo(cx + 46, cy); g.lineTo(cx - 26, cy + 40); g.closePath(); g.fill();
-      // big label
-      g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = `900 ${Math.round(W * 0.052)}px ${SERIF}`;
-      g.fillText(t('▶ 영상 재생'), cx, cy + r + 68);
+      // (중복 제거) 재생 원 버튼 하나만 — 원 아래 반복되는 '▶ 영상 재생' 라벨은 표시하지 않음
       // bottom title
       g.textAlign = 'left'; g.fillStyle = '#f0d27a'; g.font = `800 30px ${FONT}`;
       g.fillText(ellipsis(g, v ? (v.title || v.id) : 'YouTube', W - 120), 40, H - 104);
@@ -554,12 +552,16 @@ export function mountHall(container, opts = {}) {
   addSign('cert', { x: 8.75, y: 7.35, z: 10.4, rotY: Math.PI });
 
   // ---------- props ----------
+  // 전시 벤치 (좌판 높이 seatTop — 착석 지점 등록 · 좌판 윗면 y = 0.89)
+  const benches = [];
   function addBench(x, z, rotY = 0) {
     const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY;
     const top = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.22, 1.1), matWood); top.position.y = 0.68; g.add(top);
     const cushion = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.1, 0.92), new THREE.MeshStandardMaterial({ color: 0x1d5f97, roughness: 0.8 })); cushion.position.y = 0.84; g.add(cushion);
     [-1.6, 1.6].forEach((dx) => { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.68, 0.9), matWoodDark); leg.position.set(dx, 0.34, 0); g.add(leg); });
     scene.add(g);
+    // 앉는 자리: 벤치 중심, 좌판 윗면(0.89) 높이 · 몸은 전시관 중앙을 바라봄
+    benches.push({ id: 'bench-' + (benches.length + 1), x, z, sitX: x, sitZ: z, seatTop: 0.89, yaw: Math.atan2(x, z) });
   }
   addBench(-6.2, 4.6, Math.PI / 2);
   addBench(6.2, 4.6, Math.PI / 2);
@@ -576,17 +578,18 @@ export function mountHall(container, opts = {}) {
 
   // ---------- avatar ----------
   const avatar = new THREE.Group();
+  const rig = new THREE.Group(); avatar.add(rig); // 인사(상체 숙임) 회전용
   const skinMat = new THREE.MeshStandardMaterial({ color: 0xf3c9a2, roughness: 0.8 });
   const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1f6fb0, roughness: 0.7 });
   const capMat = new THREE.MeshStandardMaterial({ color: 0x0b2a4a, roughness: 0.6 });
-  const bodyMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.5, 1.15, 18), bodyMat); bodyMesh.position.y = 0.78; avatar.add(bodyMesh);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.4, 20, 16), skinMat); head.position.y = 1.62; avatar.add(head);
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.43, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), capMat); cap.position.y = 1.72; avatar.add(cap);
-  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.06, 16, 1, false, 0, Math.PI), capMat); brim.position.set(0, 1.75, -0.34); brim.rotation.y = Math.PI / 2; brim.rotation.x = 0; avatar.add(brim);
-  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.58, 0.24), matGold); pack.position.set(0, 1.0, 0.42); avatar.add(pack);
-  const badge = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 14), new THREE.MeshStandardMaterial({ color: 0xf0d27a, emissive: 0x5a4300, emissiveIntensity: 0.4 })); badge.rotation.x = Math.PI / 2; badge.position.set(0, 1.15, -0.49); avatar.add(badge);
+  const bodyMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.5, 1.15, 18), bodyMat); bodyMesh.position.y = 0.78; rig.add(bodyMesh);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.4, 20, 16), skinMat); head.position.y = 1.62; rig.add(head);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.43, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), capMat); cap.position.y = 1.72; rig.add(cap);
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.06, 16, 1, false, 0, Math.PI), capMat); brim.position.set(0, 1.75, -0.34); brim.rotation.y = Math.PI / 2; brim.rotation.x = 0; rig.add(brim);
+  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.58, 0.24), matGold); pack.position.set(0, 1.0, 0.42); rig.add(pack);
+  const badge = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 14), new THREE.MeshStandardMaterial({ color: 0xf0d27a, emissive: 0x5a4300, emissiveIntensity: 0.4 })); badge.rotation.x = Math.PI / 2; badge.position.set(0, 1.15, -0.49); rig.add(badge);
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.72, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false }));
-  blob.rotation.x = -Math.PI / 2; blob.position.y = 0.025; avatar.add(blob);
+  blob.rotation.x = -Math.PI / 2; blob.position.y = 0.025; rig.add(blob);
   scene.add(avatar);
 
   const state = {
@@ -595,7 +598,10 @@ export function mountHall(container, opts = {}) {
     target: null, restYaw: null, moving: false, bob: 0, zone: 'hall',
     camPos: new THREE.Vector3(0, CAM.height, 6.4 + CAM.dist), camLook: new THREE.Vector3(0, CAM.lookY, 6.4 - CAM.lookAhead),
     hovered: null,
+    seated: false, seatId: null, seatTop: 0, bowT: 0, greetDur: 1.0,
   };
+  const SEAT_SCALE = 0.74;   // 벤치에 앉았을 때 몸 높이(살짝 납작하게 앉은 모습)
+  const SEAT_BODY_BOTTOM = 0.205; // bodyMesh 원기둥 바닥(로컬 y)
   avatar.position.set(state.x, 0, state.z);
   const keys = new Set();
   const clock = new THREE.Clock();
@@ -608,9 +614,52 @@ export function mountHall(container, opts = {}) {
   }
   function setZone(z) { if (z !== state.zone) { state.zone = z; if (opts.onZoneChange) { try { opts.onZoneChange(z); } catch (_) {} } } }
 
-  function walkTo(x, z) {
-    state.target = { x: Math.max(-HALL.x + 1.0, Math.min(HALL.x - 1.0, x)), z: Math.max(-HALL.z + 1.0, Math.min(HALL.z - 1.0, z)) };
+  function walkTo(x, z, o = {}) {
+    state.target = {
+      x: Math.max(-HALL.x + 1.0, Math.min(HALL.x - 1.0, x)),
+      z: Math.max(-HALL.z + 1.0, Math.min(HALL.z - 1.0, z)),
+      onArrive: o.onArrive || null, restYaw: o.restYaw ?? null,
+    };
   }
+  function cancelWalk() { state.target = null; }
+  function zoneDef(zoneId) { return zoneId === 'hall' ? { travel: [0, 4.6], look: [0, 4.5, -13] } : ZONE_MAP[zoneId]; }
+  // 구역 정면으로 걸어가기: 도착하면 기존 camYaw 정면 회전(turnTo)을 그대로 재사용
+  function walkToZone(zoneId, { onArrive = null } = {}) {
+    const zone = zoneDef(zoneId); if (!zone) return false;
+    walkTo(zone.travel[0], zone.travel[1], { onArrive: () => {
+      const lx = zone.look[0] - state.x, lz = zone.look[2] - state.z;
+      const faceYaw = Math.atan2(-lx, -lz);
+      state.yaw = faceYaw; avatar.rotation.y = faceYaw; state.restYaw = null;
+      turnTo(faceYaw);
+      setZone(computeZone());
+      try { onArrive && onArrive(); } catch (_) {}
+    } });
+    return true;
+  }
+  // ---------- 전시 벤치 착석 (좌판 높이 y · 바다 무릎 꿇기 0) ----------
+  function standUp() {
+    if (!state.seated) return;
+    state.seated = false; state.seatId = null; state.bowT = 0; rig.rotation.x = 0;
+    avatar.scale.set(1, 1, 1);
+  }
+  function sitAtBench(b) {
+    if (!b) return false;
+    state.target = null; state.restYaw = null;
+    state.seated = true; state.seatId = b.id; state.seatTop = b.seatTop;
+    state.x = b.sitX; state.z = b.sitZ;
+    state.yaw = b.yaw; avatar.rotation.y = state.yaw;
+    avatar.scale.set(1, SEAT_SCALE, 1);
+    avatar.position.set(state.x, b.seatTop - SEAT_BODY_BOTTOM * SEAT_SCALE, state.z);
+    setZone(computeZone());
+    return true;
+  }
+  function nearestBench() {
+    let best = null, bd = 1e9;
+    benches.forEach((b) => { const d = Math.hypot(b.x - state.x, b.z - state.z); if (d < bd) { bd = d; best = b; } });
+    return best;
+  }
+  function sitNearestBench() { return sitAtBench(nearestBench()); }
+  function greet() { state.bowT = state.greetDur; }
   function wrapAngle(a) { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }
   function clearHover() {
     if (!state.hovered) return;
@@ -626,8 +675,9 @@ export function mountHall(container, opts = {}) {
   function clampCamX(x) { return Math.max(-HALL.x + 1.0, Math.min(HALL.x - 1.0, x)); }
   function clampCamZ(z) { return Math.max(-HALL.z + 1.0, Math.min(HALL.z - 1.0, z)); }
   function teleport(zoneId) {
-    const zone = zoneId === 'hall' ? { travel: [0, 4.6], look: [0, 4.5, -13] } : ZONE_MAP[zoneId]; if (!zone) return;
+    const zone = zoneDef(zoneId); if (!zone) return;
     clearHover();
+    standUp();
     state.x = zone.travel[0]; state.z = zone.travel[1]; state.target = null; state.restYaw = null;
     const lx = zone.look[0] - state.x, lz = zone.look[2] - state.z;
     const faceYaw = Math.atan2(-lx, -lz);
@@ -657,7 +707,7 @@ export function mountHall(container, opts = {}) {
   // ---------- input ----------
   const dom = renderer.domElement;
   function setKey(code, down) {
-    if (down) { keys.add(code); state.target = null; } else keys.delete(code);
+    if (down) { keys.add(code); state.target = null; if (state.seated) standUp(); } else keys.delete(code);
   }
   const KEYMAP = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
   function onKeyDown(e) {
@@ -792,11 +842,16 @@ export function mountHall(container, opts = {}) {
     } else if (state.target) {
       const dx = state.target.x - state.x, dz = state.target.z - state.z;
       const d = Math.hypot(dx, dz);
-      if (d < 0.22) state.target = null;
-      else { vx = (dx / d) * speed; vz = (dz / d) * speed; }
+      if (d < 0.22) {
+        state.x = state.target.x; state.z = state.target.z;
+        const tg = state.target; state.target = null;
+        if (tg.restYaw != null) state.restYaw = tg.restYaw;
+        if (tg.onArrive) { try { tg.onArrive(); } catch (_) {} }
+      } else { vx = (dx / d) * speed; vz = (dz / d) * speed; }
     }
     state.moving = !!(vx || vz);
     if (state.moving) {
+      if (state.seated) standUp();
       state.x = Math.max(-HALL.x + 0.95, Math.min(HALL.x - 0.95, state.x + vx * dt));
       state.z = Math.max(-HALL.z + 0.95, Math.min(HALL.z - 0.95, state.z + vz * dt));
       const wantYaw = Math.atan2(-vx, -vz);
@@ -807,8 +862,15 @@ export function mountHall(container, opts = {}) {
       state.yaw += dy * Math.min(1, dt * 10);
       if (Math.abs(dy) < 0.02) { state.yaw = state.restYaw; state.restYaw = null; }
     }
-    avatar.position.set(state.x, 0, state.z);
+    const avatarY = state.seated ? (state.seatTop - SEAT_BODY_BOTTOM * SEAT_SCALE) : 0;
+    avatar.position.set(state.x, avatarY, state.z);
     avatar.rotation.y = state.yaw;
+    // 인사(살짝 상체 숙임) — 벤치에 앉아 있어도 동작
+    if (state.bowT > 0) {
+      state.bowT = Math.max(0, state.bowT - dt);
+      const prog = 1 - state.bowT / state.greetDur;
+      rig.rotation.x = -Math.sin(Math.min(1, prog) * Math.PI) * 0.55;
+    } else if (rig.rotation.x !== 0) rig.rotation.x = 0;
     state.bob += dt * (state.moving ? 11 : 0);
     bodyMesh.position.y = 0.78 + (state.moving ? Math.abs(Math.sin(state.bob)) * 0.07 : 0);
     head.position.y = 1.62 + (state.moving ? Math.abs(Math.sin(state.bob)) * 0.04 : 0);
@@ -836,11 +898,25 @@ export function mountHall(container, opts = {}) {
   // ---------- public API ----------
   const hall = {
     travelTo(zoneId) { teleport(zoneId); },
-    moveBy(dx, dz) { state.target = null; state.x = Math.max(-HALL.x + 0.95, Math.min(HALL.x - 0.95, state.x + dx)); state.z = Math.max(-HALL.z + 0.95, Math.min(HALL.z - 0.95, state.z + dz)); },
+    get zone() { return state.zone; },
+    get seated() { return !!state.seated; },
+    get benches() { return benches; },
+    walkTo(x, z, o = {}) { walkTo(x, z, o); return state.target; },
+    walkToZone(zoneId, o = {}) { return walkToZone(zoneId, o); },
+    cancelWalk() { cancelWalk(); },
+    sitNearestBench() { return sitNearestBench(); },
+    nearestBench() { return nearestBench(); },
+    sitAtBench(idOrIndex) {
+      const b = typeof idOrIndex === 'number' ? benches[idOrIndex] : (idOrIndex ? benches.find((x) => x.id === idOrIndex) : nearestBench());
+      return sitAtBench(b);
+    },
+    standUp() { standUp(); },
+    greet() { greet(); },
+    moveBy(dx, dz) { standUp(); state.target = null; state.x = Math.max(-HALL.x + 0.95, Math.min(HALL.x - 0.95, state.x + dx)); state.z = Math.max(-HALL.z + 0.95, Math.min(HALL.z - 0.95, state.z + dz)); },
     setDpad(dir, down) {
       const map = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD' };
       const code = map[dir]; if (!code) return;
-      if (down) { keys.add(code); state.target = null; } else keys.delete(code);
+      if (down) { keys.add(code); state.target = null; if (state.seated) standUp(); } else keys.delete(code);
     },
     rebuild() {
       records.forEach((r) => {
@@ -870,7 +946,8 @@ export function mountHall(container, opts = {}) {
     },
     debug() {
       return {
-        ready, zone: state.zone, avatar: { x: +state.x.toFixed(2), z: +state.z.toFixed(2), yaw: +state.yaw.toFixed(2) },
+        ready, zone: state.zone, avatar: { x: +state.x.toFixed(2), z: +state.z.toFixed(2), y: +avatar.position.y.toFixed(3), yaw: +state.yaw.toFixed(2) },
+        seated: !!state.seated, seatId: state.seatId, seatTop: state.seatTop, bowT: +state.bowT.toFixed(2),
         camYaw: +state.camYaw.toFixed(3), camYawTarget: +state.camYawTarget.toFixed(3),
         camForward: { x: +(-Math.sin(state.camYaw)).toFixed(3), z: +(-Math.cos(state.camYaw)).toFixed(3) },
         camera: { x: +camera.position.x.toFixed(2), y: +camera.position.y.toFixed(2), z: +camera.position.z.toFixed(2) }, camLook: { x: +state.camLook.x.toFixed(2), y: +state.camLook.y.toFixed(2), z: +state.camLook.z.toFixed(2) },

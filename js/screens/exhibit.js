@@ -1,11 +1,14 @@
 // 3D 디지털 독도 전시관 — 3D 전시관 화면 (#/exhibit) · 2D 전시관(#/exhibit?view=2d) · WebGL 안전 화면
-import { t, L, getLang } from '../core/i18n.js?v=20261220-desk3';
-import { esc, isModalOpen, toast, openModal, closeModal } from '../core/ui.js?v=20261220-desk3';
-import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, EXHIBIT_TITLE, ORG_NAME, PHOTO } from '../data/content.js?v=20261220-desk3';
-import { getYoutube, getUploads, listGuestbook } from '../core/store.js?v=20261220-desk3';
-import { headerHtml, footerHtml, bindCommon, openCinemaModal, openItemModal } from './common.js?v=20261220-desk3';
-import { mountHall } from '../three/hall3d.js?v=20261220-desk3';
-import { isWebGLError, reportWebGLError, webglFallbackHtml, bindWebGLFallback } from '../core/webgl-fallback.js?v=20261220-desk3';
+import { t, L, getLang } from '../core/i18n.js?v=20261220-vmove1';
+import { esc, isModalOpen, toast, openModal, closeModal, ICON_RESET } from '../core/ui.js?v=20261220-vmove1';
+import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, EXHIBIT_TITLE, ORG_NAME, PHOTO } from '../data/content.js?v=20261220-vmove1';
+import { getYoutube, getUploads, listGuestbook } from '../core/store.js?v=20261220-vmove1';
+import { headerHtml, footerHtml, bindCommon, openCinemaModal, openItemModal } from './common.js?v=20261220-vmove1';
+import { mountHall } from '../three/hall3d.js?v=20261220-vmove1';
+import { createActionQueue } from '../core/action-queue.js?v=20261220-vmove1';
+import { mountModeToggle } from '../core/control-mode.js?v=20261220-vmove1';
+import { parseVCommands, VCHAIN_CHIPS } from '../data/vmove-commands.js?v=20261220-vmove1';
+import { isWebGLError, reportWebGLError, webglFallbackHtml, bindWebGLFallback } from '../core/webgl-fallback.js?v=20261220-vmove1';
 
 const ZONE_LABEL = {
   hall: { icon: '🏛️', key: 'hall' },
@@ -108,10 +111,19 @@ export function mountExhibit(root, app) {
         <div class="hud-side">
           <button type="button" class="hud-btn red" id="hud-screen">▶ ${esc(t('영상 재생'))}</button>
           <button type="button" class="hud-btn" id="hud-cert">🎓 ${esc(t('인증서'))}</button>
-          <button type="button" class="hud-btn" id="hud-entrance">↺ ${esc(t('입구'))}</button>
+          <button type="button" class="hud-btn" id="hud-entrance">${ICON_RESET} ${esc(t('입구'))}</button>
         </div>
         <div class="zone-toast" id="zone-toast"><b></b><span></span></div>
         <div class="hud-hover" id="hud-hover"></div>
+        <div class="vmode-bar" id="vmode-bar"></div>
+        <div class="vcmd-dock" id="vcmd-dock">
+          <div class="vcmd-row">
+            <input type="text" class="vcmd-input" id="vcmd-input" maxlength="120" autocomplete="off" spellcheck="false" enterkeyhint="send" placeholder="${esc(t('명령을 입력하거나 🎤로 말하세요. 예) 일어나서 역사관 정면 봐'))}">
+            <button type="button" class="vcmd-send" id="vcmd-send" aria-label="${esc(t('실행'))}">▶</button>
+            <button type="button" class="vcmd-mic" id="vcmd-mic" aria-label="${esc(t('🎤 말하기'))}">🎤</button>
+          </div>
+          <div class="vcmd-chips" id="vcmd-chips"></div>
+        </div>
         <div class="hud-dpad" aria-label="${esc(t('이동 방향 패드'))}">
           <button type="button" class="dp-up" data-dpad="up" aria-label="up">▲</button>
           <button type="button" class="dp-left" data-dpad="left" aria-label="left">◀</button>
@@ -187,6 +199,131 @@ export function mountExhibit(root, app) {
     return mountExhibitFallback(root);
   }
 
+  // ============================================================
+  // 공통 2모드 조작 — [🎤 말로 움직이기 | ⌨️ 자판으로 움직이기] + 정밀 연속 명령
+  // ============================================================
+  const vmodeHost = root.querySelector('#vmode-bar');
+  const vcmdInput = root.querySelector('#vcmd-input');
+  const vcmdSend = root.querySelector('#vcmd-send');
+  const vcmdMic = root.querySelector('#vcmd-mic');
+  const vcmdChips = root.querySelector('#vcmd-chips');
+
+  let pendingWalk = null;
+  function settleWalk(v) { if (pendingWalk) { const f = pendingWalk; pendingWalk = null; f(v); } }
+  const queue = createActionQueue({ onCancel: () => { try { hall.cancelWalk(); } catch (_) {} settleWalk(false); } });
+  function walkUntil(startFn) {
+    return new Promise((resolve) => {
+      settleWalk(false);
+      pendingWalk = resolve;
+      const ok = startFn(() => { const f = pendingWalk; pendingWalk = null; if (f) f(true); });
+      if (ok === false) settleWalk(false);
+    });
+  }
+
+  async function runStandStep(ctx) {
+    if (hall.seated) hall.standUp();
+    toast(t('🧍 일어섰어요!'));
+    await ctx.sleep(380);
+  }
+  async function runSitStep(ctx) {
+    if (hall.seated) { await ctx.sleep(80); return; }
+    const b = hall.nearestBench();
+    if (!b) { await ctx.sleep(60); return; }
+    toast(t('🪑 벤치로 가서 앉을게요'));
+    await walkUntil((done) => hall.walkTo(b.x, b.z, { onArrive: done }));
+    if (ctx.cancelled()) return;
+    hall.sitAtBench(b.id);
+    toast(t('🪑 벤치에 앉았어요!'));
+    await ctx.sleep(420);
+  }
+  async function runGreetStep(ctx) {
+    hall.greet();
+    toast(t('🙇 인사해요!'));
+    await ctx.sleep(900);
+  }
+  async function runZoneStep(zoneId, look, ctx) {
+    if (hall.seated) { hall.standUp(); await ctx.sleep(120); }
+    const zid = zoneId || hall.zone || 'hall';
+    const z = ZONE_MAP[zid];
+    toast(`${z ? z.icon + ' ' : '📺 '}${t('이동 중')}: ${z ? L(z.title) : t('메인 스크린')}`);
+    const ok = await walkUntil((done) => hall.walkToZone(zid, { onArrive: done }));
+    if (ctx.cancelled() || !ok) return;
+    await ctx.sleep(180);
+  }
+
+  function handleVCommand(text) {
+    const txt = String(text || '').trim();
+    if (!txt) { try { vcmdInput && vcmdInput.focus(); } catch (_) {} return []; }
+    const cmds = parseVCommands(txt);
+    if (!cmds.length) { toast(t('명령을 알아듣지 못했어요. 예) 일어나서 역사관 정면 봐'), 2600); return []; }
+    queue.run(cmds.map((c) => ({
+      label: c.text,
+      run: (ctx) => {
+        if (c.type === 'stand') return runStandStep(ctx);
+        if (c.type === 'sit') return runSitStep(ctx);
+        if (c.type === 'greet') return runGreetStep(ctx);
+        if (c.type === 'zone') return runZoneStep(c.zoneId, c.look, ctx);
+        return ctx.sleep(0);
+      },
+    })));
+    return cmds;
+  }
+  function submitVcmd() {
+    const txt = (vcmdInput && vcmdInput.value || '').trim();
+    if (!txt) { try { vcmdInput && vcmdInput.focus(); } catch (_) {} return; }
+    if (hudHover) hudHover.classList.remove('show');
+    handleVCommand(txt);
+  }
+  function renderVChips() {
+    if (!vcmdChips) return;
+    const travels = [
+      ['역사관 정면 봐', t('역사관')], ['생태·지리관 정면 봐', t('생태·지리관')],
+      ['의왕지회 가', t('의왕지회')], ['인증서·방명록 가', t('인증서·방명록')], ['메인 스크린 봐', t('메인 스크린')],
+    ];
+    const travelHtml = travels.map(([txt, label]) => `<button type="button" class="vcmd-chip zone" data-text="${esc(txt)}">${esc(label)}</button>`).join('');
+    const chainHtml = VCHAIN_CHIPS.map((txt) => `<button type="button" class="vcmd-chip chain" data-text="${esc(txt)}">${esc(t(txt))}</button>`).join('');
+    vcmdChips.innerHTML = travelHtml + chainHtml;
+    vcmdChips.querySelectorAll('.vcmd-chip').forEach((b) => b.addEventListener('click', () => {
+      if (vcmdInput) vcmdInput.value = b.dataset.text;
+      submitVcmd();
+    }));
+  }
+  renderVChips();
+  vcmdSend?.addEventListener('click', submitVcmd);
+  vcmdInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitVcmd(); } });
+
+  // 🎤 말하기 (브라우저 음성 인식 — 안 되면 명령 입력창·칩 사용)
+  let vRecog = null, vListening = false;
+  function setVMicUI() { if (vcmdMic) { vcmdMic.classList.toggle('listening', vListening); vcmdMic.textContent = vListening ? '🎙️' : '🎤'; } }
+  vcmdMic?.addEventListener('click', () => {
+    if (vListening) { try { vRecog && vRecog.stop(); } catch (_) {} return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { toast(t('이 브라우저는 음성 인식을 지원하지 않아요. 아래 명령 칩을 눌러 주세요!'), 2800); return; }
+    try { vRecog = new SR(); } catch (_) { toast(t('이 브라우저는 음성 인식을 지원하지 않아요. 아래 명령 칩을 눌러 주세요!'), 2800); return; }
+    vRecog.lang = 'ko-KR'; vRecog.interimResults = false; vRecog.maxAlternatives = 3; vRecog.continuous = false;
+    vRecog.onstart = () => { vListening = true; setVMicUI(); };
+    vRecog.onresult = (ev) => {
+      const alts = [];
+      for (let i = 0; i < ev.results.length; i++) for (let j = 0; j < ev.results[i].length; j++) alts.push(ev.results[i][j].transcript);
+      if (!alts.length) { toast(t('말을 못 들었어요. 다시 한 번 말해 주세요.')); return; }
+      if (vcmdInput) vcmdInput.value = alts[0];
+      for (const alt of alts) { if (parseVCommands(alt).length) { handleVCommand(alt); break; } }
+    };
+    vRecog.onerror = (e) => {
+      vListening = false; setVMicUI();
+      const err = e && e.error;
+      if (err === 'not-allowed' || err === 'service-not-allowed') toast(t('마이크를 쓸 수 없어요. 아래 명령 입력창·칩을 이용해 주세요!'), 3000);
+      else if (err === 'no-speech') toast(t('말을 못 들었어요. 다시 한 번 말해 주세요.'));
+    };
+    vRecog.onend = () => { vListening = false; setVMicUI(); };
+    try { vRecog.start(); } catch (_) { toast(t('마이크를 쓸 수 없어요. 아래 명령 입력창·칩을 이용해 주세요!'), 2600); }
+  });
+
+  const vmode = mountModeToggle(vmodeHost, {
+    voiceLabel: `🎤 ${esc(t('말로 움직이기'))}`, keyLabel: `⌨️ ${esc(t('자판으로 움직이기'))}`,
+    onChange: (m) => { if (m === 'key') { try { vcmdInput && vcmdInput.blur(); } catch (_) {} } },
+  });
+
   // HUD wiring
   root.querySelector('#hud-screen')?.addEventListener('click', () => openCinemaModal(getYoutube()));
   root.querySelector('#hud-cert')?.addEventListener('click', () => { location.hash = '#/certificate'; });
@@ -215,12 +352,14 @@ export function mountExhibit(root, app) {
     updateZoneChip('hall');
   }
 
-  const debugApi = { hall, zone: () => hall.debug() };
+  const debugApi = { hall, queue, vmode, zone: () => hall.debug(), handleVCommand };
   if (app && app.setDebug) app.setDebug({ hall: () => hall.debug() });
   window.__exhibit = debugApi;
 
   return () => {
     clearTimeout(toastTimer);
+    try { queue.cancel(); } catch (_) {}
+    try { vRecog && vRecog.stop(); } catch (_) {}
     try { hall.destroy(); } catch (e) { console.warn('[hall destroy]', e && e.message); }
     if (window.__exhibit === debugApi) window.__exhibit = null;
     window.__exhibitReady = false;

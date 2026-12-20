@@ -443,7 +443,7 @@ kbd{display:inline-block;font-family:inherit;font-size:11.5px;font-weight:800;ba
 .fatal-err h2{font-family:var(--serif);color:var(--navy);margin-bottom:8px}
 
 
-/* ---------- WebGL 안전 화면 · 2D 전시관 (20261220-desk3) ---------- */
+/* ---------- WebGL 안전 화면 · 2D 전시관 (20261220-vmove1) ---------- */
 .webgl-fallback{min-height:62vh;display:flex;align-items:center;justify-content:center;padding:28px 16px;box-sizing:border-box}
 .webgl-fallback-card{width:100%;max-width:600px;background:#fff;border:1px solid var(--line);border-radius:24px;padding:30px 24px;text-align:center;box-shadow:var(--shadow)}
 .webgl-fallback-emoji{width:78px;height:78px;margin:0 auto 12px;border-radius:22px;background:linear-gradient(135deg,#0b2a4a,#0e6ba8);color:#f0d27a;font-family:var(--serif);font-weight:900;font-size:28px;display:grid;place-items:center;border:3px solid var(--gold2);box-shadow:0 8px 20px rgba(11,42,74,.25)}
@@ -476,3 +476,43 @@ kbd{display:inline-block;font-family:inherit;font-size:11.5px;font-weight:800;ba
 .g2d-cta span{font-size:12.5px;color:var(--muted);line-height:1.5}
 @media (max-width:1020px){.g2d-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.g2d-grid,.g2d-grid-cta{grid-template-columns:1fr}}
+
+/* ================= 공통 2모드 조작 · 정밀 연속 이동 (20261220-vmove1) ================= */
+.vmode-bar { position: absolute; left: 50%; top: 46px; transform: translateX(-50%); display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(8,28,50,.86); border: 1px solid rgba(240,210,122,.45); backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgba(0,0,0,.3); z-index: 12; }
+.vmode-bar .vm-btn { border: 0; background: transparent; color: #e8f2fb; font-weight: 900; font-size: 12.5px; padding: 8px 13px; border-radius: 999px; white-space: nowrap; cursor: pointer; opacity: .82; }
+.vmode-bar .vm-btn.on { opacity: 1; }
+.vmode-bar .vm-btn[data-vmode="voice"].on { background: linear-gradient(135deg, #8b5cf6, #6d28d9); color: #fff; box-shadow: 0 2px 12px rgba(109,40,217,.5); }
+.vmode-bar .vm-btn[data-vmode="key"].on { background: linear-gradient(135deg, #e2b84f, #c9a227); color: #2a1f00; box-shadow: 0 2px 10px rgba(201,162,39,.45); }
+
+.vcmd-dock { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(620px, calc(100% - 28px)); z-index: 12; display: none; flex-direction: column; gap: 6px; padding: 8px; border-radius: 20px; background: rgba(255,255,255,.97); border: 2px solid #c4b5fd; box-shadow: 0 14px 36px rgba(0,0,0,.42); }
+body.vmode-voice .vcmd-dock { display: flex; }
+body.vmode-voice .hud-dpad, body.vmode-voice .hud-quick { display: none; }
+body.vmode-key .vcmd-dock { display: none; }
+body.vmode-key .hud-dpad { filter: drop-shadow(0 0 6px rgba(255,207,90,.55)); }
+.vcmd-row { display: flex; gap: 6px; align-items: center; }
+.vcmd-input { flex: 1; min-width: 0; border: 1.5px solid #d8c9f8; background: #faf8ff; border-radius: 999px; padding: 10px 14px; font-weight: 800; font-size: 13.5px; color: var(--navy); outline: none; }
+.vcmd-input:focus { border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124,58,237,.18); }
+.vcmd-send { border: 0; border-radius: 999px; padding: 10px 14px; font-weight: 900; font-size: 13px; color: #fff; background: linear-gradient(135deg, #2563eb, #1d4ed8); box-shadow: 0 4px 12px rgba(37,99,235,.35); white-space: nowrap; cursor: pointer; }
+.vcmd-mic { border: 0; border-radius: 999px; padding: 10px 13px; font-weight: 900; font-size: 14px; color: #fff; background: linear-gradient(135deg, #8b5cf6, #6d28d9); box-shadow: 0 4px 12px rgba(109,40,217,.35); white-space: nowrap; cursor: pointer; }
+.vcmd-mic.listening { background: linear-gradient(135deg, #e2564a, #b91c1c); animation: micPulse 1s infinite; }
+.vcmd-chips { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 1px; scrollbar-width: none; }
+.vcmd-chips::-webkit-scrollbar { display: none; }
+.vcmd-chip { flex: none; border: 1.5px solid #d8c9f8; background: #f7f2ff; color: #4c1d95; border-radius: 999px; padding: 6px 10px; font-weight: 800; font-size: 12px; white-space: nowrap; cursor: pointer; }
+.vcmd-chip:hover { background: #ede3ff; }
+.vcmd-chip.chain { border-color: #fcd34d; background: #fff8e6; color: #7a5200; }
+.zone-toast { top: 94px; }
+
+@media (max-width:720px){
+  .vmode-bar { top: 80px; gap: 0; padding: 2px; }
+  .vmode-bar .vm-btn { font-size: 11.5px; padding: 7px 10px; }
+  .vcmd-dock { bottom: 8px; width: calc(100% - 16px); padding: 6px; border-radius: 16px; gap: 4px; }
+  .vcmd-input { padding: 9px 12px; font-size: 12.5px; }
+  .vcmd-send, .vcmd-mic { padding: 9px 11px; font-size: 12.5px; }
+  .vcmd-chip { font-size: 11px; padding: 5px 8px; }
+  .zone-toast { top: 122px; }
+  body.vmode-voice .hud-hover { bottom: 104px; }
+}
+
+/* ================= 인라인 SVG 아이콘 (✕ / ↻ 유니코드 글리프 대체 · 20261220-vmove1) ================= */
+.ic-svg { display: inline-block; vertical-align: -0.16em; flex: none; pointer-events: none; }
+.x .ic-svg, .modal-close .ic-svg, .ch-x .ic-svg, .vp-close .ic-svg { vertical-align: -0.14em; }

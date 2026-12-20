@@ -1,15 +1,15 @@
 // 3D 디지털 독도 전시관 — 전용 관리자 (#/admin)
 // · 유튜브 메인 스크린 URL 교체(1줄 붙여넣기 → ID 자동 추출 → 즉시 저장·미리보기)
 // · 승인본 로고·지회 사진 업로드 슬롯(로컬 저장, 2MB 제한) · 관람 통계(샘플 24명 + 샘플 데이터 배지) · 방명록 관리 · 엑셀(.xlsx)
-import { esc, toast, downloadBlob } from '../core/ui.js?v=20261220-desk3';
+import { esc, toast, downloadBlob, ICON_REFRESH } from '../core/ui.js?v=20261220-vmove1';
 import {
   getYoutube, setYoutube, resetYoutube, parseYoutubeId, DEFAULT_VIDEO,
   UPLOAD_SLOTS, getUploads, setUpload, removeUpload, fileToSlotDataUrl, UPLOAD_MAX_BYTES,
   listGuestbook, deleteGuestbook, getStats, exportData,
-} from '../core/store.js?v=20261220-desk3';
-import { downloadExcel } from '../core/excel.js?v=20261220-desk3';
-import { openCinemaModal, headerHtml, HUB_URL } from './common.js?v=20261220-desk3';
-import { bindYtThumb } from '../core/ytthumb.js?v=20261220-desk3';
+} from '../core/store.js?v=20261220-vmove1';
+import { downloadExcel } from '../core/excel.js?v=20261220-vmove1';
+import { openCinemaModal, headerHtml, HUB_URL } from './common.js?v=20261220-vmove1';
+import { bindYtThumb } from '../core/ytthumb.js?v=20261220-vmove1';
 
 function fmt(ts) { const d = new Date(ts); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; }
 
@@ -69,7 +69,7 @@ export function mountAdmin(root) {
       <section class="admin-sec" id="sec-stats">
         <div class="admin-sec-head">
           <div><h2>📊 관람 통계 <span class="badge-sample-lg">샘플 데이터</span></h2><p>샘플 24명 + 이 기기에서 실제로 관람한 기록을 합산합니다. 실제 방문 기록은 localStorage에만 저장됩니다.</p></div>
-          <button type="button" class="btn btn-ghost btn-sm" id="stats-refresh">↻ 새로고침</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="stats-refresh">${ICON_REFRESH} 새로고침</button>
         </div>
         <div class="kpi-grid">
           <div class="kpi"><div class="kpi-label">총 관람객 <span class="badge-sample-lg">샘플 데이터</span></div><div class="kpi-val" id="stat-total">0</div><div class="kpi-sub" id="stat-total-sub">샘플 24명 포함</div></div>

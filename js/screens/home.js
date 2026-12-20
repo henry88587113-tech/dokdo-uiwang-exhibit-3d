@@ -1,10 +1,10 @@
 // 3D 디지털 독도 전시관 — 홈(랜딩)
-import { t, L } from '../core/i18n.js?v=20261220-desk3';
-import { esc } from '../core/ui.js?v=20261220-desk3';
-import { ZONES, EXHIBIT_TITLE, ORG_NAME, PHOTO } from '../data/content.js?v=20261220-desk3';
-import { getYoutube } from '../core/store.js?v=20261220-desk3';
-import { headerHtml, footerHtml, bindCommon, openCinemaModal, openSourcesModal, openGuideModal, HUB_URL } from './common.js?v=20261220-desk3';
-import { ytThumbSrc, mountYtThumbs } from '../core/ytthumb.js?v=20261220-desk3';
+import { t, L } from '../core/i18n.js?v=20261220-vmove1';
+import { esc } from '../core/ui.js?v=20261220-vmove1';
+import { ZONES, EXHIBIT_TITLE, ORG_NAME, PHOTO } from '../data/content.js?v=20261220-vmove1';
+import { getYoutube } from '../core/store.js?v=20261220-vmove1';
+import { headerHtml, footerHtml, bindCommon, openCinemaModal, openSourcesModal, openGuideModal, HUB_URL } from './common.js?v=20261220-vmove1';
+import { ytThumbSrc, mountYtThumbs } from '../core/ytthumb.js?v=20261220-vmove1';
 
 const ZONE_IMG = {
   history: PHOTO.doc1906,
@@ -84,7 +84,7 @@ export function mountHome(root) {
       <div class="led-preview">
         <div class="led-frame" id="led-preview-frame" role="button" tabindex="0" aria-label="${esc(t('대형 스크린 영상 재생'))}">
           <img src="${thumb}" data-yt-id="${esc(video.id)}" data-yt-fallback="${PHOTO.sunset}" alt="${esc(video.title || 'Dokdo')}">
-          <div class="led-overlay"><span class="lo-play" aria-hidden="true"></span><b>▶ ${esc(t('영상 재생'))}</b></div>
+          <div class="led-overlay"><span class="lo-play" aria-hidden="true"></span></div>
         </div>
         <div class="led-side">
           <h3>📺 ${esc(t('중앙 대형 LED 스크린'))}</h3>
