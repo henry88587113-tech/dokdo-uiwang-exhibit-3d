@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "3D 디지털 독도 전시관 — 독도사랑회 의왕지회",
+  "short_name": "독도 3D 전시관",
+  "description": "독도사랑회 의왕지회 3D 디지털 독도 전시관. 중앙 LED 유튜브 영상, 4개 전시 구역, 명예 관람 인증서, 방명록.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f7fb",
+  "theme_color": "#0b2a4a",
+  "categories": ["education", "travel", "entertainment"],
+  "icons": [
+    { "src": "./assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

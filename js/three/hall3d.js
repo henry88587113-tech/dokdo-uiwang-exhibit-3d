@@ -1,0 +1,793 @@
+// 3D 디지털 독도 전시관 — Three.js 박물관 홀 (중앙 LED 스크린 + 4개 전시 구역 + 자유 이동)
+// · 밝은 박물관 조명, 실사 독도 사진 패널, 클릭 확대, WASD/방향키/바닥 클릭/방향 패드/빠른 이동 칩
+import * as THREE from '../vendor/three.module.min.js?v=20261220-v1';
+import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, PHOTO } from '../data/content.js?v=20261220-v1';
+import { getUploads } from '../core/store.js?v=20261220-v1';
+
+const HALL = { x: 17, z: 13, y: 9.4 };
+const FONT = '"Noto Sans CJK KR","Noto Sans KR","Malgun Gothic",system-ui,sans-serif';
+const SERIF = '"Noto Serif CJK KR","Noto Serif KR",Georgia,serif';
+
+const imgCache = new Map();
+function loadImage(src, cors = false) {
+  const key = (cors ? 'c:' : '') + src;
+  if (imgCache.has(key)) return imgCache.get(key);
+  const p = new Promise((resolve, reject) => {
+    const img = new Image();
+    if (cors) img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('img load failed: ' + src));
+    img.src = src;
+  });
+  imgCache.set(key, p);
+  return p;
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y); ctx.arcTo(x + w, y, x + w, y + h, rr); ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr); ctx.arcTo(x, y, x + w, y, rr); ctx.closePath();
+}
+function coverDraw(ctx, img, dx, dy, dw, dh) {
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  if (!iw || !ih) return;
+  const s = Math.max(dw / iw, dh / ih);
+  const sw = dw / s, sh = dh / s;
+  ctx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, dx, dy, dw, dh);
+}
+function wrapLines(ctx, text, maxWidth, maxLines) {
+  const raw = String(text || '').trim();
+  if (!raw) return [];
+  const tokens = raw.split(/\s+/);
+  const lines = [];
+  let cur = '';
+  const pushToken = (tok) => {
+    const test = cur ? cur + ' ' + tok : tok;
+    if (ctx.measureText(test).width <= maxWidth) { cur = test; return; }
+    if (cur) { lines.push(cur); cur = ''; }
+    if (ctx.measureText(tok).width <= maxWidth) { cur = tok; return; }
+    // too long token → char split
+    let part = '';
+    for (const ch of tok) {
+      if (ctx.measureText(part + ch).width <= maxWidth) part += ch;
+      else { if (part) lines.push(part); part = ch; }
+    }
+    cur = part;
+  };
+  for (const tok of tokens) {
+    if (lines.length >= maxLines) break;
+    pushToken(tok);
+  }
+  if (cur && lines.length < maxLines) lines.push(cur);
+  return lines.slice(0, maxLines);
+}
+function ellipsis(ctx, text, maxWidth) {
+  let s = String(text || '');
+  if (ctx.measureText(s).width <= maxWidth) return s;
+  while (s.length > 1 && ctx.measureText(s + '…').width > maxWidth) s = s.slice(0, -1);
+  return s + '…';
+}
+
+export function mountHall(container, opts = {}) {
+  const L = opts.L || ((o) => (typeof o === 'string' ? o : (o && (o.ko || o.en)) || ''));
+  const t = opts.t || ((s) => s);
+  let destroyed = false;
+  let raf = 0;
+  let ready = false;
+
+  // ---------- renderer / scene ----------
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(container.clientWidth || 960, container.clientHeight || 560, false);
+  renderer.domElement.setAttribute('aria-label', '3D 독도 전시관');
+  renderer.domElement.tabIndex = 0;
+  container.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#dfe9f4');
+  scene.fog = new THREE.Fog('#e4edf6', 44, 96);
+  const camera = new THREE.PerspectiveCamera(50, (container.clientWidth || 960) / (container.clientHeight || 560), 0.1, 200);
+  camera.position.set(0, 7.2, 11.2);
+  camera.lookAt(0, 2.8, -4);
+
+  // ---------- lights (밝은 박물관 조명) ----------
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xc9b898, 1.05));
+  scene.add(new THREE.AmbientLight(0xffffff, 0.42));
+  const sun = new THREE.DirectionalLight(0xfff3dc, 1.15); sun.position.set(9, 20, 12); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xbfdcff, 0.55); fill.position.set(-10, 12, -8); scene.add(fill);
+  const ledGlow = new THREE.PointLight(0x9fd0ff, 60, 26, 2); ledGlow.position.set(0, 5.2, -9.5); scene.add(ledGlow);
+  const goldGlow = new THREE.PointLight(0xffe2a6, 40, 24, 2); goldGlow.position.set(0, 6.5, 5.5); scene.add(goldGlow);
+
+  // ---------- materials ----------
+  const matWall = new THREE.MeshStandardMaterial({ color: 0xf1ece1, roughness: 0.92, metalness: 0.0 });
+  const matWallDark = new THREE.MeshStandardMaterial({ color: 0xe3dccd, roughness: 0.92 });
+  const matGold = new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: 0.34, metalness: 0.72 });
+  const matFrame = new THREE.MeshStandardMaterial({ color: 0x1d2c3e, roughness: 0.45, metalness: 0.35 });
+  const matWood = new THREE.MeshStandardMaterial({ color: 0x8a623c, roughness: 0.7 });
+  const matWoodDark = new THREE.MeshStandardMaterial({ color: 0x5a3d22, roughness: 0.75 });
+
+  // ---------- floor texture (polished stone) ----------
+  function makeFloorTexture() {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const g = c.getContext('2d');
+    g.fillStyle = '#e9e4d8'; g.fillRect(0, 0, 512, 512);
+    // marble veins
+    for (let i = 0; i < 26; i++) {
+      g.strokeStyle = `rgba(160,150,132,${0.06 + Math.random() * 0.08})`;
+      g.lineWidth = 1 + Math.random() * 2.4;
+      g.beginPath(); let x = Math.random() * 512, y = Math.random() * 512; g.moveTo(x, y);
+      for (let k = 0; k < 4; k++) { x += (Math.random() - 0.5) * 150; y += (Math.random() - 0.5) * 150; g.lineTo(x, y); }
+      g.stroke();
+    }
+    g.strokeStyle = 'rgba(120,112,98,.30)'; g.lineWidth = 3;
+    g.strokeRect(1.5, 1.5, 509, 509);
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.5; g.strokeRect(5, 5, 502, 502);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(12, 9); tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4);
+    return tex;
+  }
+  const floorMat = new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughness: 0.42, metalness: 0.06, color: 0xffffff });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(HALL.x * 2, HALL.z * 2), floorMat);
+  floor.rotation.x = -Math.PI / 2; floor.position.y = 0; floor.userData = { type: 'floor' };
+  scene.add(floor);
+
+  // ---------- shell: walls / ceiling ----------
+  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(HALL.x * 2, HALL.z * 2), new THREE.MeshStandardMaterial({ color: 0xf8f5ee, roughness: 1 }));
+  ceiling.rotation.x = Math.PI / 2; ceiling.position.y = HALL.y; scene.add(ceiling);
+  const wallT = 0.5;
+  const mkWall = (w, h, d, x, y, z, mat = matWall) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); scene.add(m); return m; };
+  mkWall(HALL.x * 2 + wallT * 2, HALL.y, wallT, 0, HALL.y / 2, -HALL.z - wallT / 2); // north
+  mkWall(HALL.x * 2 + wallT * 2, HALL.y, wallT, 0, HALL.y / 2, HALL.z + wallT / 2);  // south
+  mkWall(wallT, HALL.y, HALL.z * 2, -HALL.x - wallT / 2, HALL.y / 2, 0);             // west
+  mkWall(wallT, HALL.y, HALL.z * 2, HALL.x + wallT / 2, HALL.y / 2, 0);              // east
+  // baseboards
+  mkWall(HALL.x * 2, 0.42, 0.08, 0, 0.21, -HALL.z + 0.04, matWoodDark);
+  mkWall(HALL.x * 2, 0.42, 0.08, 0, 0.21, HALL.z - 0.04, matWoodDark);
+  mkWall(0.08, 0.42, HALL.z * 2, -HALL.x + 0.04, 0.21, 0, matWoodDark);
+  mkWall(0.08, 0.42, HALL.z * 2, HALL.x - 0.04, 0.21, 0, matWoodDark);
+  // crown molding
+  mkWall(HALL.x * 2, 0.22, 0.1, 0, HALL.y - 0.3, -HALL.z + 0.05, matGold);
+  mkWall(HALL.x * 2, 0.22, 0.1, 0, HALL.y - 0.3, HALL.z - 0.05, matGold);
+  mkWall(0.1, 0.22, HALL.z * 2, -HALL.x + 0.05, HALL.y - 0.3, 0, matGold);
+  mkWall(0.1, 0.22, HALL.z * 2, HALL.x - 0.05, HALL.y - 0.3, 0, matGold);
+  // ceiling skylight strips
+  const lightMat = new THREE.MeshBasicMaterial({ color: 0xfffdf4 });
+  for (let ix = -2; ix <= 2; ix++) for (let iz = -2; iz <= 2; iz++) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.08, 0.42), lightMat);
+    p.position.set(ix * 6.2, HALL.y - 0.08, iz * 4.8); scene.add(p);
+  }
+
+  // ---------- floor decals: zone mats + compass ----------
+  function zoneMat(x, z, w, d, color, opacity) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(x, 0.012, z); m.renderOrder = 1; scene.add(m); return m;
+  }
+  zoneMat(-15.0, 0, 3.4, 24.6, 0xc79a5b, 0.30);
+  zoneMat(15.0, 0, 3.4, 24.6, 0x5fb2e0, 0.26);
+  zoneMat(-8.5, 11.55, 14.2, 2.5, 0xe2b84f, 0.32);
+  zoneMat(8.75, 11.55, 14.6, 2.5, 0xa98be0, 0.28);
+  zoneMat(0, -11.3, 16.5, 2.6, 0xffffff, 0.22);
+
+  // compass emblem
+  const compassC = document.createElement('canvas'); compassC.width = 1024; compassC.height = 1024;
+  drawCompass(compassC.getContext('2d'), 1024);
+  const compassTex = new THREE.CanvasTexture(compassC); compassTex.colorSpace = THREE.SRGBColorSpace;
+  const compass = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 8.6), new THREE.MeshBasicMaterial({ map: compassTex, transparent: true, opacity: 0.92, depthWrite: false }));
+  compass.rotation.x = -Math.PI / 2; compass.position.set(0, 0.02, 0.6); compass.renderOrder = 2; scene.add(compass);
+
+  function drawCompass(g, S) {
+    g.clearRect(0, 0, S, S);
+    const cx = S / 2, cy = S / 2;
+    g.save(); g.translate(cx, cy);
+    g.strokeStyle = 'rgba(201,162,39,.85)'; g.lineWidth = 10; g.beginPath(); g.arc(0, 0, 430, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = 'rgba(11,42,74,.55)'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, 392, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = 'rgba(14,107,168,.35)'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 300, 0, Math.PI * 2); g.stroke();
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2; const long = i % 4 === 0; const mid = i % 2 === 0;
+      g.save(); g.rotate(a);
+      g.fillStyle = long ? 'rgba(11,42,74,.8)' : 'rgba(14,107,168,.5)';
+      const len = long ? 400 : mid ? 250 : 140, wid = long ? 26 : 14;
+      g.beginPath(); g.moveTo(0, -len); g.lineTo(wid, 0); g.lineTo(0, 0); g.lineTo(-wid, 0); g.closePath(); g.fill();
+      g.restore();
+    }
+    g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.arc(0, 0, 150, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(201,162,39,.95)'; g.lineWidth = 9; g.stroke();
+    g.fillStyle = '#0b2a4a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `900 78px ${SERIF}`; g.fillText('독도', 0, -22);
+    g.font = `800 34px ${FONT}`; g.fillStyle = '#0e6ba8'; g.fillText('DOKDO', 0, 54);
+    g.font = `700 26px ${FONT}`; g.fillStyle = 'rgba(11,42,74,.6)';
+    g.fillText('131°52′E · 37°14′N', 0, 360);
+    g.restore();
+  }
+
+  // ---------- helpers for canvas planes ----------
+  function makeCanvasPlane(w, h, pxW, pxH, { doubleSide = false } = {}) {
+    const c = document.createElement('canvas'); c.width = pxW; c.height = pxH;
+    const ctx = c.getContext('2d');
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: doubleSide ? THREE.DoubleSide : THREE.FrontSide });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    return { canvas: c, ctx, tex, mesh, pxW, pxH, w, h };
+  }
+  function addFrame(group, w, h, mat = matGold) {
+    const fw = 0.10;
+    const top = new THREE.Mesh(new THREE.BoxGeometry(w + fw * 2, fw, 0.12), mat); top.position.set(0, h / 2 + fw / 2, 0);
+    const bot = top.clone(); bot.position.y = -h / 2 - fw / 2;
+    const lf = new THREE.Mesh(new THREE.BoxGeometry(fw, h + fw * 2, 0.12), mat); lf.position.set(-w / 2 - fw / 2, 0, 0);
+    const rt = lf.clone(); rt.position.x = w / 2 + fw / 2;
+    group.add(top, bot, lf, rt);
+  }
+
+  // ---------- interactive registry ----------
+  const interactables = [];
+  const records = []; // {kind:'item'|'screen'|'cert'|'guestbook'|'board', ...}
+
+  // ---------- LED screen (north wall) ----------
+  const ledFrame = new THREE.Mesh(new THREE.BoxGeometry(15.4, 9.0, 0.36), matFrame); ledFrame.position.set(0, 5.0, -HALL.z + 0.02); scene.add(ledFrame);
+  const ledTrim = new THREE.Mesh(new THREE.BoxGeometry(15.8, 9.4, 0.2), matGold); ledTrim.position.set(0, 5.0, -HALL.z - 0.06); scene.add(ledTrim);
+  const led = makeCanvasPlane(14.2, 7.98, 1280, 720);
+  led.mesh.position.set(0, 5.0, -HALL.z + 0.23);
+  led.mesh.userData = { type: 'screen' };
+  scene.add(led.mesh); interactables.push(led.mesh);
+  records.push({ kind: 'screen', plane: led });
+
+  // LED под-band (title strip)
+  const ledBand = makeCanvasPlane(12.4, 0.72, 1280, 76);
+  ledBand.mesh.position.set(0, 0.62, -HALL.z + 0.23); scene.add(ledBand.mesh);
+  records.push({ kind: 'ledBand', plane: ledBand });
+
+  // north wall side photo banners (non-interactive atmosphere)
+  function wallPhoto(src, x, y, z, w, h, rotY) {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rotY; scene.add(g);
+    const p = makeCanvasPlane(w, h, 512, Math.round(512 * h / w));
+    p.mesh.position.z = 0.01; g.add(p.mesh); addFrame(g, w, h, matGold);
+    drawFlat(p, '#0e3a62'); loadImage(src).then((img) => { coverDraw(p.ctx, img, 0, 0, p.pxW, p.pxH); p.tex.needsUpdate = true; }).catch(() => {});
+    return p;
+  }
+  wallPhoto(PHOTO.sunrise, -11.6, 4.9, -HALL.z + 0.05, 5.2, 6.4, 0);
+  wallPhoto(PHOTO.seodoCliffs, 11.6, 4.9, -HALL.z + 0.05, 5.2, 6.4, 0);
+  function drawFlat(p, color) { p.ctx.fillStyle = color; p.ctx.fillRect(0, 0, p.pxW, p.pxH); p.tex.needsUpdate = true; }
+
+  // ---------- panel drawing ----------
+  function drawItemPanel(rec) {
+    const { ctx: g, pxW: W, pxH: H, item, zoneId } = rec;
+    g.clearRect(0, 0, W, H);
+    const zone = ZONE_MAP[zoneId];
+    const isPlaceholder = zoneId === 'uiwang';
+    const upload = isPlaceholder ? (getUploads()[item.slot] || null) : null;
+    // background
+    const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#164a7a'); bg.addColorStop(1, '#0a2440');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    if (upload) {
+      loadImage(upload).then((img) => { if (destroyed) return; coverDraw(g, img, 0, 0, W, H); drawPanelOverlays(rec); rec.tex.needsUpdate = true; }).catch(() => {});
+    } else if (!isPlaceholder) {
+      if (item.img) loadImage(item.img).then((img) => { if (destroyed) return; coverDraw(g, img, 0, 0, W, H); drawPanelOverlays(rec); rec.tex.needsUpdate = true; }).catch(() => {});
+    } else if (item.img) {
+      loadImage(item.img).then((img) => { if (destroyed) return; coverDraw(g, img, 0, 0, W, H); drawPanelOverlays(rec); rec.tex.needsUpdate = true; }).catch(() => {});
+    }
+    drawPanelOverlays(rec, { placeholder: isPlaceholder && !upload });
+  }
+  function drawPanelOverlays(rec, o = {}) {
+    const { ctx: g, pxW: W, pxH: H, item, zoneId } = rec;
+    const zone = ZONE_MAP[zoneId];
+    if (o.placeholder) {
+      const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#1c5d93'); bg.addColorStop(1, '#0a2440'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      g.strokeStyle = 'rgba(240,210,122,.35)'; g.lineWidth = 3;
+      for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(W * 0.5, H * 0.4, 90 + i * 38, 0, Math.PI * 2); g.stroke(); }
+      g.fillStyle = 'rgba(255,255,255,.12)'; g.font = `900 ${Math.round(W * 0.42)}px ${SERIF}`; g.textAlign = 'center'; g.fillText(item.num, W / 2, H * 0.50);
+      g.font = `${Math.round(W * 0.16)}px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.92)'; g.fillText(item.icon, W / 2, H * 0.51);
+    }
+    // darken bottom for text
+    const gr = g.createLinearGradient(0, H * 0.38, 0, H);
+    gr.addColorStop(0, 'rgba(6,24,44,0)'); gr.addColorStop(0.55, 'rgba(6,24,44,.78)'); gr.addColorStop(1, 'rgba(6,24,44,.96)');
+    g.fillStyle = gr; g.fillRect(0, H * 0.3, W, H * 0.7);
+    // accent top bar
+    g.fillStyle = zone.accent; g.fillRect(0, 0, W, 14);
+    // badge
+    const badge = zoneId === 'history' ? item.era : zoneId === 'eco' ? L(item.tag) : zoneId === 'uiwang' ? item.year : L(item.tag);
+    g.font = `900 ${Math.round(W * 0.07)}px ${FONT}`;
+    const bw = g.measureText(badge).width + 34;
+    g.fillStyle = zoneId === 'history' ? '#f0d27a' : 'rgba(255,255,255,.94)';
+    roundRect(g, 24, 32, bw, Math.round(W * 0.115), 999); g.fill();
+    g.fillStyle = zoneId === 'history' ? '#2a1f00' : '#0b2a4a'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillText(badge, 24 + 17, 32 + Math.round(W * 0.115) / 2 + 1);
+    // placeholder pill
+    if (o.placeholder) {
+      g.font = `800 ${Math.round(W * 0.052)}px ${FONT}`;
+      const ph = t('승인본 교체');
+      const pw = g.measureText(ph).width + 26;
+      g.fillStyle = 'rgba(201,162,39,.95)'; roundRect(g, W - pw - 20, 34, pw, Math.round(W * 0.085), 999); g.fill();
+      g.fillStyle = '#2a1f00'; g.fillText(ph, W - pw - 20 + 13, 34 + Math.round(W * 0.085) / 2 + 1);
+    }
+    // title
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    const fs = Math.round(W * 0.088);
+    g.font = `900 ${fs}px ${SERIF}`; g.fillStyle = '#ffffff';
+    const lines = wrapLines(g, L(item.title), W - 56, 3);
+    let y = H - 92 - (lines.length - 1) * (fs * 1.22);
+    for (const ln of lines) { g.fillText(ln, 28, y); y += fs * 1.22; }
+    // hint
+    g.font = `700 ${Math.round(W * 0.047)}px ${FONT}`; g.fillStyle = 'rgba(240,210,122,.95)';
+    g.fillText('＋ ' + t('클릭해서 크게 보기'), 28, H - 30);
+  }
+
+  function drawCertPanel(rec) {
+    const { ctx: g, pxW: W, pxH: H } = rec;
+    const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#3c2a63'); bg.addColorStop(1, '#1a1440'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(240,210,122,.6)'; g.lineWidth = 6; g.strokeRect(18, 18, W - 36, H - 36);
+    g.strokeStyle = 'rgba(240,210,122,.28)'; g.lineWidth = 2; g.strokeRect(30, 30, W - 60, H - 60);
+    g.textAlign = 'center'; g.fillStyle = '#f0d27a'; g.font = `900 ${Math.round(W * 0.11)}px ${SERIF}`; g.fillText('🎓', W / 2, H * 0.30);
+    g.fillStyle = '#ffffff'; g.font = `900 ${Math.round(W * 0.085)}px ${SERIF}`;
+    const lines = wrapLines(g, L(ZONE_MAP.cert.title), W - 90, 3);
+    let y = H * 0.44; g.textAlign = 'center';
+    for (const ln of lines) { g.fillText(ln, W / 2, y); y += Math.round(W * 0.1); }
+    g.fillStyle = 'rgba(230,225,255,.85)'; g.font = `600 ${Math.round(W * 0.05)}px ${FONT}`;
+    const sl = wrapLines(g, t('이름·소속을 넣고 나만의 인증서를 PNG로 받아 보세요'), W - 100, 2);
+    y += 6; for (const ln of sl) { g.fillText(ln, W / 2, y); y += Math.round(W * 0.065); }
+    g.fillStyle = '#f0d27a'; g.font = `900 ${Math.round(W * 0.055)}px ${FONT}`; g.fillText('＋ ' + t('클릭해서 크게 보기'), W / 2, H - 34);
+  }
+  function drawGuestbookPanel(rec) {
+    const { ctx: g, pxW: W, pxH: H } = rec;
+    const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0f4a78'); bg.addColorStop(1, '#0a2440'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(240,210,122,.6)'; g.lineWidth = 6; g.strokeRect(18, 18, W - 36, H - 36);
+    g.textAlign = 'center'; g.fillStyle = '#f0d27a'; g.font = `900 ${Math.round(W * 0.11)}px ${SERIF}`; g.fillText('💬', W / 2, H * 0.30);
+    g.fillStyle = '#ffffff'; g.font = `900 ${Math.round(W * 0.085)}px ${SERIF}`;
+    const lines = wrapLines(g, t('독도 응원 방명록'), W - 90, 2);
+    let y = H * 0.45; for (const ln of lines) { g.fillText(ln, W / 2, y); y += Math.round(W * 0.1); }
+    g.fillStyle = 'rgba(220,240,255,.88)'; g.font = `600 ${Math.round(W * 0.05)}px ${FONT}`;
+    const sl = wrapLines(g, t('독도에 대한 응원 한마디를 남겨 주세요'), W - 100, 2);
+    y += 4; for (const ln of sl) { g.fillText(ln, W / 2, y); y += Math.round(W * 0.065); }
+    g.fillStyle = '#f0d27a'; g.font = `900 ${Math.round(W * 0.055)}px ${FONT}`; g.fillText('＋ ' + t('클릭해서 크게 보기'), W / 2, H - 34);
+  }
+  function drawBoardPanel(rec) {
+    const { ctx: g, pxW: W, pxH: H } = rec;
+    const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#fdfbf5'); bg.addColorStop(1, '#eef3f9'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#0b2a4a'; g.fillRect(0, 0, W, Math.round(H * 0.14));
+    g.fillStyle = '#f0d27a'; g.font = `900 ${Math.round(W * 0.06)}px ${SERIF}`; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillText('💬 ' + ellipsis(g, t('방명록 라이브 보드'), W - 40), 20, Math.round(H * 0.14) / 2 + 1);
+    let entries = [];
+    try { entries = opts.getGuestbook ? opts.getGuestbook() : []; } catch (_) {}
+    entries = entries.slice(0, 5);
+    g.textBaseline = 'alphabetic';
+    if (!entries.length) {
+      g.fillStyle = '#5a6c84'; g.font = `700 ${Math.round(W * 0.055)}px ${FONT}`; g.textAlign = 'center';
+      g.fillText(t('아직 방명록이 비어 있어요'), W / 2, H * 0.52);
+      g.font = `600 ${Math.round(W * 0.042)}px ${FONT}`; g.fillText(t('첫 번째 응원을 남겨 주세요!'), W / 2, H * 0.62);
+      return;
+    }
+    let y = Math.round(H * 0.22);
+    const rowH = Math.round((H - y - 20) / 5);
+    entries.forEach((e, i) => {
+      g.fillStyle = i % 2 === 0 ? 'rgba(14,107,168,.06)' : 'rgba(201,162,39,.08)';
+      roundRect(g, 14, y - rowH * 0.42, W - 28, rowH * 0.92, 12); g.fill();
+      g.fillStyle = '#0b2a4a'; g.font = `900 ${Math.round(W * 0.046)}px ${FONT}`; g.textAlign = 'left';
+      const who = ellipsis(g, (e.name || '') + (e.org ? ' · ' + e.org : '') + (e.sample ? '  [' + t('샘플') + ']' : ''), W - 44);
+      g.fillText(who, 26, y);
+      g.fillStyle = '#33465e'; g.font = `600 ${Math.round(W * 0.042)}px ${FONT}`;
+      g.fillText(ellipsis(g, e.msg || '', W - 52), 26, y + rowH * 0.42);
+      y += rowH;
+    });
+  }
+  function drawHeaderBand(rec) {
+    const { ctx: g, pxW: W, pxH: H, zoneId } = rec;
+    const zone = ZONE_MAP[zoneId];
+    const bg = g.createLinearGradient(0, 0, W, 0); bg.addColorStop(0, '#0b2a4a'); bg.addColorStop(0.5, '#123a62'); bg.addColorStop(1, '#0b2a4a');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.fillStyle = zone.accent; g.fillRect(0, H - 8, W, 8);
+    g.fillStyle = '#f0d27a'; g.fillRect(0, 0, W, 5);
+    g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
+    let x = 34;
+    g.font = `900 ${Math.round(H * 0.48)}px ${SERIF}`;
+    const title = zone.icon + '  ' + L(zone.title);
+    g.fillText(title, x, H / 2 - 2);
+    const tw = g.measureText(title).width;
+    g.font = `700 ${Math.round(H * 0.24)}px ${FONT}`; g.fillStyle = 'rgba(240,210,122,.85)';
+    g.fillText(ellipsis(g, L(zone.desc), W - tw - 250), x + tw + 26, H / 2 + 1);
+    // uiwang: logo slots on the right
+    if (zoneId === 'uiwang') {
+      const ups = getUploads();
+      ['logo_uiwang', 'logo_branch'].forEach((key, i) => {
+        const cx = W - 84 - i * 104, cy = H / 2, r = 34;
+        const up = ups[key];
+        if (up) loadImage(up).then((img) => {
+          if (destroyed) return; g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip(); g.fillStyle = '#fff'; g.fillRect(cx - r, cy - r, r * 2, r * 2);
+          const s = Math.max((r * 2) / img.width, (r * 2) / img.height); g.drawImage(img, cx - r, cy - r * 0.5, img.width * s, img.height * s); g.restore();
+          g.strokeStyle = '#f0d27a'; g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke(); rec.tex.needsUpdate = true;
+        }).catch(() => {});
+        g.fillStyle = up ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.08)';
+        g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = 'rgba(240,210,122,.8)'; g.lineWidth = 3; g.setLineDash([6, 6]); g.stroke(); g.setLineDash([]);
+        if (!up) { g.fillStyle = 'rgba(240,210,122,.9)'; g.font = `800 15px ${FONT}`; g.textAlign = 'center'; g.fillText(t('로고'), cx, cy + 1); g.textAlign = 'left'; }
+      });
+    }
+  }
+  function drawSign(rec) {
+    const { ctx: g, pxW: W, pxH: H, zoneId } = rec;
+    const zone = ZONE_MAP[zoneId];
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = 'rgba(11,42,74,.95)'; roundRect(g, 6, 6, W - 12, H - 12, 28); g.fill();
+    g.strokeStyle = '#f0d27a'; g.lineWidth = 5; roundRect(g, 6, 6, W - 12, H - 12, 28); g.stroke();
+    g.fillStyle = zone.accent; roundRect(g, 20, 22, 14, H - 44, 7); g.fill();
+    g.fillStyle = '#ffffff'; g.font = `900 ${Math.round(H * 0.36)}px ${SERIF}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(ellipsis(g, zone.icon + '  ' + L(zone.title), W - 80), W / 2 + 6, H / 2 + 2);
+  }
+  function drawLedBand(rec) {
+    const { ctx: g, pxW: W, pxH: H } = rec;
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = 'rgba(11,42,74,.9)'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#f0d27a'; g.fillRect(0, 0, W, 3); g.fillRect(0, H - 3, W, 3);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
+    g.font = `800 30px ${SERIF}`;
+    g.fillText(ellipsis(g, 'DOKDO DIGITAL EXHIBITION HALL  ·  ' + L(ZONE_MAP.history.title).slice(0, 0) + (opts.getOrgName ? opts.getOrgName() : ''), W - 40), W / 2, H / 2 + 1);
+  }
+
+  // ---------- LED screen ----------
+  let ytThumbTry = 0;
+  function drawLed() {
+    const rec = records.find((r) => r.kind === 'screen');
+    const { ctx: g, pxW: W, pxH: H } = rec;
+    const v = opts.getVideo ? opts.getVideo() : null;
+    const fallback = () => loadImage(PHOTO.hero).then((img) => { if (destroyed) return; coverDraw(g, img, 0, 0, W, H); ledOverlay(); rec.tex.needsUpdate = true; }).catch(() => { ledOverlay(); rec.tex.needsUpdate = true; });
+    const ledOverlay = () => {
+      const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(4,18,34,.55)'); gr.addColorStop(0.45, 'rgba(4,18,34,.12)'); gr.addColorStop(1, 'rgba(4,18,34,.86)');
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      // top pill
+      g.fillStyle = '#d3242c'; roundRect(g, 34, 30, 248, 50, 999); g.fill();
+      g.fillStyle = '#fff'; g.font = `900 26px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('● MAIN LED SCREEN', 34 + 124, 30 + 26);
+      // play circle
+      const cx = W / 2, cy = H * 0.46, r = 92;
+      g.fillStyle = 'rgba(255,255,255,.94)'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(211,36,44,.9)'; g.lineWidth = 8; g.stroke();
+      g.fillStyle = '#d3242c'; g.beginPath(); g.moveTo(cx - 26, cy - 40); g.lineTo(cx + 46, cy); g.lineTo(cx - 26, cy + 40); g.closePath(); g.fill();
+      // big label
+      g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = `900 ${Math.round(W * 0.052)}px ${SERIF}`;
+      g.fillText(t('▶ 영상 재생'), cx, cy + r + 68);
+      // bottom title
+      g.textAlign = 'left'; g.fillStyle = '#f0d27a'; g.font = `800 30px ${FONT}`;
+      g.fillText(ellipsis(g, v ? (v.title || v.id) : 'YouTube', W - 120), 40, H - 104);
+      g.fillStyle = 'rgba(220,236,250,.92)'; g.font = `600 26px ${FONT}`;
+      g.fillText(ellipsis(g, (v && v.channel ? v.channel + '  ·  ' : '') + t('클릭하면 16:9 큰 화면으로 재생됩니다'), W - 80), 40, H - 56);
+    };
+    g.fillStyle = '#0a2440'; g.fillRect(0, 0, W, H);
+    if (v && v.id) {
+      const url = `https://i.ytimg.com/vi/${v.id}/maxresdefault.jpg`;
+      loadImage(url, true).then((img) => { if (destroyed) return; coverDraw(g, img, 0, 0, W, H); ledOverlay(); rec.tex.needsUpdate = true; })
+        .catch(() => loadImage(`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`, true).then((img) => { if (destroyed) return; coverDraw(g, img, 0, 0, W, H); ledOverlay(); rec.tex.needsUpdate = true; }).catch(() => fallback()));
+      ledOverlay(); rec.tex.needsUpdate = true;
+    } else { fallback(); }
+  }
+
+  // ---------- build panels ----------
+  function addItemPanel(zoneId, item, { x, y, z, w, h, rotY }) {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rotY; scene.add(g);
+    const pxW = 512, pxH = Math.min(720, Math.max(480, Math.round(pxW * h / w)));
+    const p = makeCanvasPlane(w, h, pxW, pxH);
+    p.mesh.position.z = 0.07; p.mesh.userData = { type: 'item', zoneId, item };
+    g.add(p.mesh); addFrame(g, w, h, matGold); interactables.push(p.mesh);
+    const rec = { kind: 'item', zoneId, item, plane: p, ...p };
+    records.push(rec); drawItemPanel(rec); return rec;
+  }
+  // West wall — 독도 역사관 (8 panels)
+  HISTORY.forEach((item, i) => {
+    addItemPanel('history', item, { x: -HALL.x + 0.24, y: 3.35, z: -10.5 + i * 3.0, w: 2.55, h: 3.5, rotY: Math.PI / 2 });
+  });
+  // East wall — 생태·지리관 (6 panels)
+  ECOLOGY.forEach((item, i) => {
+    addItemPanel('eco', item, { x: HALL.x - 0.24, y: 3.35, z: -10.5 + i * 4.2, w: 3.4, h: 4.0, rotY: -Math.PI / 2 });
+  });
+  // South-left — 의왕지회 활동 갤러리 (5 slots)
+  UIWANG.forEach((item, i) => {
+    addItemPanel('uiwang', item, { x: -14.4 + i * 2.95, y: 3.2, z: HALL.z - 0.24, w: 2.7, h: 3.5, rotY: Math.PI });
+  });
+  // South-right — 명예 관람 인증서 & 방명록 존 (3 panels)
+  {
+    const defs = [
+      { kind: 'cert', draw: drawCertPanel, x: 4.35 },
+      { kind: 'guestbook', draw: drawGuestbookPanel, x: 9.2 },
+      { kind: 'board', draw: drawBoardPanel, x: 14.05 },
+    ];
+    defs.forEach((d) => {
+      const g = new THREE.Group(); g.position.set(d.x, 3.2, HALL.z - 0.24); g.rotation.y = Math.PI; scene.add(g);
+      const p = makeCanvasPlane(4.2, 3.5, 640, 533);
+      p.mesh.position.z = 0.07; p.mesh.userData = { type: d.kind }; g.add(p.mesh); addFrame(g, 4.2, 3.5, matGold); interactables.push(p.mesh);
+      const rec = { kind: d.kind, plane: p, ...p }; records.push(rec); d.draw(rec);
+    });
+  }
+
+  // ---------- header bands & hanging signs ----------
+  function addBand(zoneId, { x, y, z, w, h, rotY }) {
+    const p = makeCanvasPlane(w, h, 1280, 96);
+    p.mesh.position.set(x, y, z); p.mesh.rotation.y = rotY; scene.add(p.mesh);
+    const rec = { kind: 'band', zoneId, plane: p, ...p }; records.push(rec); drawHeaderBand(rec);
+  }
+  addBand('history', { x: -HALL.x + 0.18, y: 6.15, z: 0, w: 21.5, h: 0.86, rotY: Math.PI / 2 });
+  addBand('eco', { x: HALL.x - 0.18, y: 6.15, z: 0, w: 21.5, h: 0.86, rotY: -Math.PI / 2 });
+  addBand('uiwang', { x: -8.6, y: 5.85, z: HALL.z - 0.18, w: 13.6, h: 0.86, rotY: Math.PI });
+  addBand('cert', { x: 8.75, y: 5.85, z: HALL.z - 0.18, w: 14.0, h: 0.86, rotY: Math.PI });
+
+  function addSign(zoneId, { x, y, z, rotY }) {
+    const p = makeCanvasPlane(4.4, 1.05, 512, 128, { doubleSide: true });
+    p.mesh.position.set(x, y, z); p.mesh.rotation.y = rotY; scene.add(p.mesh);
+    const rec = { kind: 'sign', zoneId, plane: p, ...p }; records.push(rec); drawSign(rec);
+    // wires
+    [-1.6, 1.6].forEach((dx) => {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, HALL.y - y - 0.5, 6), matGold);
+      w.position.set(x + (rotY % Math.PI === 0 ? dx : 0), y + (HALL.y - y - 0.5) / 2 + 0.5, z + (rotY % Math.PI === 0 ? 0 : dx));
+      scene.add(w);
+    });
+  }
+  addSign('history', { x: -13.6, y: 7.35, z: 0, rotY: Math.PI / 2 });
+  addSign('eco', { x: 13.6, y: 7.35, z: 0, rotY: -Math.PI / 2 });
+  addSign('uiwang', { x: -8.6, y: 7.35, z: 10.4, rotY: Math.PI });
+  addSign('cert', { x: 8.75, y: 7.35, z: 10.4, rotY: Math.PI });
+
+  // ---------- props ----------
+  function addBench(x, z, rotY = 0) {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY;
+    const top = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.22, 1.1), matWood); top.position.y = 0.68; g.add(top);
+    const cushion = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.1, 0.92), new THREE.MeshStandardMaterial({ color: 0x1d5f97, roughness: 0.8 })); cushion.position.y = 0.84; g.add(cushion);
+    [-1.6, 1.6].forEach((dx) => { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.68, 0.9), matWoodDark); leg.position.set(dx, 0.34, 0); g.add(leg); });
+    scene.add(g);
+  }
+  addBench(-6.2, 4.6, Math.PI / 2);
+  addBench(6.2, 4.6, Math.PI / 2);
+  addBench(-4.8, -6.8, 0);
+  addBench(4.8, -6.8, 0);
+  function addPlanter(x, z) {
+    const g = new THREE.Group(); g.position.set(x, 0, z);
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.48, 0.8, 18), new THREE.MeshStandardMaterial({ color: 0x2b4a66, roughness: 0.6 })); pot.position.y = 0.4; g.add(pot);
+    const bush = new THREE.Mesh(new THREE.SphereGeometry(0.82, 16, 12), new THREE.MeshStandardMaterial({ color: 0x3f8a5a, roughness: 0.85 })); bush.position.y = 1.5; g.add(bush);
+    const bush2 = new THREE.Mesh(new THREE.SphereGeometry(0.56, 14, 10), new THREE.MeshStandardMaterial({ color: 0x59a86e, roughness: 0.85 })); bush2.position.set(0.35, 1.95, 0.2); g.add(bush2);
+    scene.add(g);
+  }
+  [[-16, -12], [16, -12], [-16, 12], [16, 12]].forEach(([x, z]) => addPlanter(x, z));
+
+  // ---------- avatar ----------
+  const avatar = new THREE.Group();
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xf3c9a2, roughness: 0.8 });
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1f6fb0, roughness: 0.7 });
+  const capMat = new THREE.MeshStandardMaterial({ color: 0x0b2a4a, roughness: 0.6 });
+  const bodyMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.5, 1.15, 18), bodyMat); bodyMesh.position.y = 0.78; avatar.add(bodyMesh);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.4, 20, 16), skinMat); head.position.y = 1.62; avatar.add(head);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.43, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), capMat); cap.position.y = 1.72; avatar.add(cap);
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.06, 16, 1, false, 0, Math.PI), capMat); brim.position.set(0, 1.75, -0.34); brim.rotation.y = Math.PI / 2; brim.rotation.x = 0; avatar.add(brim);
+  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.58, 0.24), matGold); pack.position.set(0, 1.0, 0.42); avatar.add(pack);
+  const badge = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 14), new THREE.MeshStandardMaterial({ color: 0xf0d27a, emissive: 0x5a4300, emissiveIntensity: 0.4 })); badge.rotation.x = Math.PI / 2; badge.position.set(0, 1.15, -0.49); avatar.add(badge);
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(0.72, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false }));
+  blob.rotation.x = -Math.PI / 2; blob.position.y = 0.025; avatar.add(blob);
+  scene.add(avatar);
+
+  const state = {
+    x: 0, z: 9.6, yaw: 0, // yaw 0 → 북쪽(-z) 바라봄
+    target: null, moving: false, bob: 0, zone: 'hall',
+    camPos: new THREE.Vector3(0, 7.2, 11.2), camLook: new THREE.Vector3(0, 2.8, -4),
+    hovered: null,
+  };
+  avatar.position.set(state.x, 0, state.z);
+  const keys = new Set();
+  const clock = new THREE.Clock();
+
+  function computeZone() {
+    if (state.z > 8.6) return state.x < 0 ? 'uiwang' : 'cert';
+    if (state.x < -11.0) return 'history';
+    if (state.x > 11.0) return 'eco';
+    return 'hall';
+  }
+  function setZone(z) { if (z !== state.zone) { state.zone = z; if (opts.onZoneChange) { try { opts.onZoneChange(z); } catch (_) {} } } }
+
+  function walkTo(x, z) {
+    state.target = { x: Math.max(-HALL.x + 1.0, Math.min(HALL.x - 1.0, x)), z: Math.max(-HALL.z + 1.0, Math.min(HALL.z - 1.0, z)) };
+  }
+  function teleport(zoneId) {
+    const zone = zoneId === 'hall' ? { travel: [0, 1.2], look: [0, 4.5, -13] } : ZONE_MAP[zoneId]; if (!zone) return;
+    state.x = zone.travel[0]; state.z = zone.travel[1]; state.target = null;
+    const lx = zone.look[0] - state.x, lz = zone.look[2] - state.z;
+    state.yaw = Math.atan2(-lx, -lz);
+    avatar.position.set(state.x, 0, state.z); avatar.rotation.y = state.yaw;
+    // snap camera to the new side
+    const south = zoneId === 'uiwang' || zoneId === 'cert';
+    state.camPos.set(clampCamX(state.x * 0.55), 7.3, south ? Math.max(-11.4, state.z - 9.2) : Math.min(11.8, state.z + 8.8));
+    state.camLook.set(state.x * 0.7, 2.9, state.z + (south ? 2.6 : -2.2));
+    setZone(computeZone());
+  }
+  function clampCamX(x) { return Math.max(-13.5, Math.min(13.5, x)); }
+
+  // ---------- input ----------
+  const dom = renderer.domElement;
+  function setKey(code, down) {
+    if (down) { keys.add(code); state.target = null; } else keys.delete(code);
+  }
+  const KEYMAP = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+  function onKeyDown(e) {
+    if (opts.isBlocked && opts.isBlocked()) return;
+    if (KEYMAP.includes(e.code) && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement && document.activeElement.tagName)) {
+      setKey(e.code, true);
+      if (e.code.startsWith('Arrow')) e.preventDefault();
+    }
+  }
+  function onKeyUp(e) { if (KEYMAP.includes(e.code)) setKey(e.code, false); }
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  function onBlur() { keys.clear(); }
+  window.addEventListener('blur', onBlur);
+
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  function setNdc(e) {
+    const r = dom.getBoundingClientRect();
+    ndc.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+    ndc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+  }
+  function hitTest(e) {
+    setNdc(e); raycaster.setFromCamera(ndc, camera);
+    const hits = raycaster.intersectObjects(interactables, false);
+    if (hits.length) return { kind: 'interact', hit: hits[0] };
+    const f = raycaster.intersectObject(floor, false);
+    if (f.length) return { kind: 'floor', point: f[0].point };
+    return null;
+  }
+  let downPos = null;
+  function onPointerDown(e) { downPos = { x: e.clientX, y: e.clientY }; }
+  function onPointerUp(e) {
+    if (!downPos) return;
+    const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+    downPos = null;
+    if (moved > 9) return;
+    const h = hitTest(e);
+    if (!h) return;
+    if (h.kind === 'interact') { handleInteract(h.hit.object); return; }
+    if (h.kind === 'floor') { walkTo(h.point.x, h.point.z); if (opts.onFloorClick) opts.onFloorClick(h.point); }
+  }
+  let hoverRaf = 0;
+  function onPointerMove(e) {
+    if (e.pointerType === 'touch') return;
+    if (hoverRaf) return;
+    hoverRaf = requestAnimationFrame(() => {
+      hoverRaf = 0;
+      const h = hitTest(e);
+      const obj = h && h.kind === 'interact' ? h.hit.object : null;
+      if (obj !== state.hovered) {
+        state.hovered = obj;
+        dom.style.cursor = obj ? 'pointer' : 'default';
+        interactables.forEach((m) => m.scale.setScalar(m === obj ? 1.045 : 1));
+        if (opts.onHover) { try { opts.onHover(obj ? obj.userData : null); } catch (_) {} }
+      }
+    });
+  }
+  function handleInteract(obj) {
+    const u = obj.userData || {};
+    if (u.type === 'item') { if (opts.onOpenItem) opts.onOpenItem(u.item, u.zoneId); return; }
+    if (u.type === 'screen') { if (opts.onOpenScreen) opts.onOpenScreen(); return; }
+    if (u.type === 'cert') { if (opts.onGo) opts.onGo('#/certificate'); return; }
+    if (u.type === 'guestbook' || u.type === 'board') { if (opts.onGo) opts.onGo('#/guestbook'); return; }
+  }
+  dom.addEventListener('pointerdown', onPointerDown);
+  dom.addEventListener('pointerup', onPointerUp);
+  dom.addEventListener('pointermove', onPointerMove);
+
+  // ---------- resize ----------
+  function resize() {
+    const w = container.clientWidth || 960, h = container.clientHeight || 560;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+  const ro = (typeof ResizeObserver !== 'undefined') ? new ResizeObserver(() => resize()) : null;
+  if (ro) ro.observe(container);
+  window.addEventListener('resize', resize);
+
+  // ---------- main loop ----------
+  function step() {
+    if (destroyed) return;
+    raf = requestAnimationFrame(step);
+    const dt = Math.min(0.05, clock.getDelta());
+    const now = clock.elapsedTime;
+    // input direction (world: -z north)
+    let ix = 0, iz = 0;
+    if (keys.has('KeyW') || keys.has('ArrowUp')) iz -= 1;
+    if (keys.has('KeyS') || keys.has('ArrowDown')) iz += 1;
+    if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
+    if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
+    let vx = 0, vz = 0;
+    const speed = 6.4;
+    if (ix || iz) {
+      const len = Math.hypot(ix, iz); vx = (ix / len) * speed; vz = (iz / len) * speed;
+    } else if (state.target) {
+      const dx = state.target.x - state.x, dz = state.target.z - state.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 0.22) state.target = null;
+      else { vx = (dx / d) * speed; vz = (dz / d) * speed; }
+    }
+    state.moving = !!(vx || vz);
+    if (state.moving) {
+      state.x = Math.max(-HALL.x + 0.95, Math.min(HALL.x - 0.95, state.x + vx * dt));
+      state.z = Math.max(-HALL.z + 0.95, Math.min(HALL.z - 0.95, state.z + vz * dt));
+      const wantYaw = Math.atan2(-vx, -vz);
+      let dy = wantYaw - state.yaw;
+      while (dy > Math.PI) dy -= Math.PI * 2;
+      while (dy < -Math.PI) dy += Math.PI * 2;
+      state.yaw += dy * Math.min(1, dt * 12);
+    }
+    avatar.position.set(state.x, 0, state.z);
+    avatar.rotation.y = state.yaw;
+    state.bob += dt * (state.moving ? 11 : 0);
+    bodyMesh.position.y = 0.78 + (state.moving ? Math.abs(Math.sin(state.bob)) * 0.07 : 0);
+    head.position.y = 1.62 + (state.moving ? Math.abs(Math.sin(state.bob)) * 0.04 : 0);
+    cap.position.y = 1.72 + (state.moving ? Math.abs(Math.sin(state.bob)) * 0.04 : 0);
+    // zone
+    setZone(computeZone());
+    // camera follow (south strip → camera moves to north side looking south)
+    const south = state.z > 8.2;
+    const wantPos = new THREE.Vector3(
+      clampCamX(state.x * 0.55),
+      7.3,
+      south ? Math.max(-11.2, state.z - 9.4) : Math.min(11.9, state.z + 8.9)
+    );
+    const wantLook = new THREE.Vector3(state.x * 0.7, 2.9, state.z + (south ? 2.8 : -2.4));
+    const k = 1 - Math.exp(-dt * 5.5);
+    state.camPos.lerp(wantPos, k); state.camLook.lerp(wantLook, k);
+    camera.position.copy(state.camPos); camera.lookAt(state.camLook);
+    // subtle LED glow pulse
+    ledGlow.intensity = 50 + Math.sin(now * 1.6) * 10;
+    renderer.render(scene, camera);
+    if (!ready) { ready = true; if (opts.onReady) { try { opts.onReady(); } catch (_) {} } }
+  }
+  step();
+
+  // ---------- public API ----------
+  const hall = {
+    travelTo(zoneId) { teleport(zoneId); },
+    moveBy(dx, dz) { state.target = null; state.x = Math.max(-HALL.x + 0.95, Math.min(HALL.x - 0.95, state.x + dx)); state.z = Math.max(-HALL.z + 0.95, Math.min(HALL.z - 0.95, state.z + dz)); },
+    setDpad(dir, down) {
+      const map = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD' };
+      const code = map[dir]; if (!code) return;
+      if (down) { keys.add(code); state.target = null; } else keys.delete(code);
+    },
+    rebuild() {
+      records.forEach((r) => {
+        if (r.kind === 'item') drawItemPanel(r);
+        else if (r.kind === 'cert') drawCertPanel(r);
+        else if (r.kind === 'guestbook') drawGuestbookPanel(r);
+        else if (r.kind === 'board') drawBoardPanel(r);
+        else if (r.kind === 'band') drawHeaderBand(r);
+        else if (r.kind === 'sign') drawSign(r);
+        else if (r.kind === 'ledBand') drawLedBand(r);
+        else if (r.kind === 'screen') drawLed();
+        if (r.tex) r.tex.needsUpdate = true;
+      });
+    },
+    refreshLed() { drawLed(); },
+    refreshBoard() { const r = records.find((x) => x.kind === 'board'); if (r) { drawBoardPanel(r); r.tex.needsUpdate = true; } },
+    faceItem(id) { const rec = records.find((r) => r.kind === 'item' && r.item.id === id); if (!rec) return; const wp = new THREE.Vector3(); rec.mesh.getWorldPosition(wp); walkTo(wp.x + (wp.x < 0 ? 2.4 : wp.x > 0 ? -2.4 : 0), wp.z + (wp.z > 12 ? -2.6 : 0)); },
+    resize,
+    destroy() {
+      destroyed = true; cancelAnimationFrame(raf); if (hoverRaf) cancelAnimationFrame(hoverRaf);
+      window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur);
+      window.removeEventListener('resize', resize); if (ro) ro.disconnect();
+      dom.removeEventListener('pointerdown', onPointerDown); dom.removeEventListener('pointerup', onPointerUp); dom.removeEventListener('pointermove', onPointerMove);
+      scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { const mats = Array.isArray(o.material) ? o.material : [o.material]; mats.forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); } });
+      renderer.dispose(); if (dom.parentNode) dom.parentNode.removeChild(dom);
+    },
+    debug() {
+      return {
+        ready, zone: state.zone, avatar: { x: +state.x.toFixed(2), z: +state.z.toFixed(2), yaw: +state.yaw.toFixed(2) },
+        camera: { x: +camera.position.x.toFixed(2), y: +camera.position.y.toFixed(2), z: +camera.position.z.toFixed(2) },
+        panels: records.filter((r) => r.kind === 'item').map((r) => r.item.id),
+        interactables: interactables.length,
+        canvas: { w: dom.clientWidth, h: dom.clientHeight },
+        hovered: state.hovered && state.hovered.userData ? (state.hovered.userData.item ? state.hovered.userData.item.id : state.hovered.userData.type) : null,
+      };
+    },
+    // 프로젝션 (QA용): 패널/스크린의 화면 좌표
+    screenPosOf(kind, id) {
+      const rec = records.find((r) => (kind === 'item' ? r.kind === 'item' && r.item.id === id : r.kind === kind));
+      if (!rec) return null;
+      const v = new THREE.Vector3(); rec.mesh.getWorldPosition(v); v.project(camera);
+      const r = dom.getBoundingClientRect();
+      return { x: Math.round(r.left + (v.x + 1) / 2 * r.width), y: Math.round(r.top + (1 - v.y) / 2 * r.height), visible: v.z < 1 };
+    },
+  };
+  resize();
+  return hall;
+}
