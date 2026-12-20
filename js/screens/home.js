@@ -1,10 +1,10 @@
 // 3D 디지털 독도 전시관 — 홈(랜딩)
-import { t, L } from '../core/i18n.js?v=20261220-uxfix1';
-import { esc } from '../core/ui.js?v=20261220-uxfix1';
-import { ZONES, EXHIBIT_TITLE, ORG_NAME, PHOTO } from '../data/content.js?v=20261220-uxfix1';
-import { getYoutube } from '../core/store.js?v=20261220-uxfix1';
-import { headerHtml, footerHtml, bindCommon, openCinemaModal, openSourcesModal, openGuideModal, HUB_URL } from './common.js?v=20261220-uxfix1';
-import { ytThumbSrc, mountYtThumbs } from '../core/ytthumb.js?v=20261220-uxfix1';
+import { t, L } from '../core/i18n.js?v=20261220-polish1';
+import { esc } from '../core/ui.js?v=20261220-polish1';
+import { ZONES, EXHIBIT_TITLE, ORG_NAME, PHOTO } from '../data/content.js?v=20261220-polish1';
+import { getYoutube } from '../core/store.js?v=20261220-polish1';
+import { headerHtml, footerHtml, bindCommon, openCinemaModal, openSourcesModal, openGuideModal, HUB_URL } from './common.js?v=20261220-polish1';
+import { ytThumbSrc, mountYtThumbs } from '../core/ytthumb.js?v=20261220-polish1';
 
 const ZONE_IMG = {
   history: PHOTO.doc1906,
@@ -19,8 +19,8 @@ export function mountHome(root) {
   const zoneCards = ZONES.map((z, i) => {
     const img = ZONE_IMG[z.id];
     const thumbHtml = img
-      ? `<div class="zone-thumb"><img src="${img}" alt="${esc(L(z.title))}" loading="lazy"><span class="zt-icon">${z.icon}</span>${z.id === 'uiwang' ? `<span class="zt-slot">${esc(t('승인본 교체'))}</span>` : ''}</div>`
-      : `<div class="zone-thumb placeholder-art"><span class="pa-mark">${esc(t('의왕'))}</span><span class="zt-icon">${z.icon}</span><span class="zt-slot">${esc(t('승인본 교체'))}</span></div>`;
+      ? `<div class="zone-thumb"><img src="${img}" alt="${esc(L(z.title))}" loading="lazy"><span class="zt-icon">${z.icon}</span>${z.id === 'uiwang' ? `<span class="zt-slot">${esc(t('디지털 아카이브'))}</span>` : ''}</div>`
+      : `<div class="zone-thumb placeholder-art"><span class="pa-mark">${esc(t('의왕'))}</span><span class="zt-icon">${z.icon}</span><span class="zt-slot">${esc(t('디지털 아카이브'))}</span></div>`;
     return `<a class="zone-card" href="#/exhibit?zone=${z.id}" data-zone-card="${z.id}">
       ${thumbHtml}
       <div class="zone-body">
@@ -119,7 +119,7 @@ export function mountHome(root) {
 
     <div class="source-strip">
       <div class="source-strip-inner">
-        <span>ⓘ ${esc(t('사진은 Wikimedia Commons의 CC BY-SA·공공누리·퍼블릭 도메인 자료만 사용했고, 유튜브는 공식 임베드로 재생합니다. 공식 로고·지회 사진은 승인본 교체 슬롯으로 비워 두었습니다.'))}</span>
+        <span>ⓘ ${esc(t('사진은 Wikimedia Commons의 CC BY-SA·공공누리·퍼블릭 도메인 자료만 사용했고, 유튜브는 공식 임베드로 재생합니다.'))}</span>
         <button type="button" class="btn btn-ghost btn-sm" data-sources>ⓘ ${esc(t('출처 보기'))}</button>
       </div>
     </div>

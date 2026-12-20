@@ -1,8 +1,8 @@
 // 3D 디지털 독도 전시관 — Three.js 박물관 홀 (중앙 LED 스크린 + 4개 전시 구역 + 자유 이동)
 // · 밝은 박물관 조명, 실사 독도 사진 패널, 클릭 확대, WASD/방향키/바닥 클릭/방향 패드/빠른 이동 칩
-import * as THREE from '../vendor/three.module.min.js?v=20261220-uxfix1';
-import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, PHOTO } from '../data/content.js?v=20261220-uxfix1';
-import { getUploads } from '../core/store.js?v=20261220-uxfix1';
+import * as THREE from '../vendor/three.module.min.js?v=20261220-polish1';
+import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, PHOTO } from '../data/content.js?v=20261220-polish1';
+import { getUploads } from '../core/store.js?v=20261220-polish1';
 
 const HALL = { x: 17, z: 13, y: 9.4 };
 const FONT = '"Noto Sans CJK KR","Noto Sans KR","Malgun Gothic",system-ui,sans-serif';
@@ -302,7 +302,7 @@ export function mountHall(container, opts = {}) {
     // placeholder pill
     if (o.placeholder) {
       g.font = `800 ${Math.round(W * 0.052)}px ${FONT}`;
-      const ph = t('승인본 교체');
+      const ph = t('디지털 아카이브');
       const pw = g.measureText(ph).width + 26;
       g.fillStyle = 'rgba(201,162,39,.95)'; roundRect(g, W - pw - 20, 34, pw, Math.round(W * 0.085), 999); g.fill();
       g.fillStyle = '#2a1f00'; g.fillText(ph, W - pw - 20 + 13, 34 + Math.round(W * 0.085) / 2 + 1);

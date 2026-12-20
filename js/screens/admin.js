@@ -1,15 +1,15 @@
 // 3D 디지털 독도 전시관 — 전용 관리자 (#/admin)
 // · 유튜브 메인 스크린 URL 교체(1줄 붙여넣기 → ID 자동 추출 → 즉시 저장·미리보기)
 // · 승인본 로고·지회 사진 업로드 슬롯(로컬 저장, 2MB 제한) · 관람 통계(샘플 24명 + 샘플 데이터 배지) · 방명록 관리 · 엑셀(.xlsx)
-import { esc, toast, downloadBlob, ICON_REFRESH } from '../core/ui.js?v=20261220-uxfix1';
+import { esc, toast, downloadBlob, ICON_REFRESH } from '../core/ui.js?v=20261220-polish1';
 import {
   getYoutube, setYoutube, resetYoutube, parseYoutubeId, DEFAULT_VIDEO,
   UPLOAD_SLOTS, getUploads, setUpload, removeUpload, fileToSlotDataUrl, UPLOAD_MAX_BYTES,
   listGuestbook, deleteGuestbook, getStats, exportData,
-} from '../core/store.js?v=20261220-uxfix1';
-import { downloadExcel } from '../core/excel.js?v=20261220-uxfix1';
-import { openCinemaModal, headerHtml, HUB_URL } from './common.js?v=20261220-uxfix1';
-import { bindYtThumb } from '../core/ytthumb.js?v=20261220-uxfix1';
+} from '../core/store.js?v=20261220-polish1';
+import { downloadExcel } from '../core/excel.js?v=20261220-polish1';
+import { openCinemaModal, headerHtml, HUB_URL } from './common.js?v=20261220-polish1';
+import { bindYtThumb } from '../core/ytthumb.js?v=20261220-polish1';
 
 function fmt(ts) { const d = new Date(ts); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; }
 

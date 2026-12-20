@@ -1,9 +1,9 @@
 // 3D 디지털 독도 전시관 — 공통 헤더 · 모달(시네마 유튜브 · 패널 확대 · 사용법 · 출처)
-import { openModal, closeModal, esc, ICON_X } from '../core/ui.js?v=20261220-uxfix1';
-import { t, L, getLang, langSwitchHtml } from '../core/i18n.js?v=20261220-uxfix1';
-import { SOURCES, SOURCE_MAP, ZONE_MAP, PHOTO } from '../data/content.js?v=20261220-uxfix1';
-import { getYoutube, getUploads } from '../core/store.js?v=20261220-uxfix1';
-import { ytThumbSrc, mountYtThumbs } from '../core/ytthumb.js?v=20261220-uxfix1';
+import { openModal, closeModal, esc, ICON_X } from '../core/ui.js?v=20261220-polish1';
+import { t, L, getLang, langSwitchHtml } from '../core/i18n.js?v=20261220-polish1';
+import { SOURCES, SOURCE_MAP, ZONE_MAP, PHOTO } from '../data/content.js?v=20261220-polish1';
+import { getYoutube, getUploads } from '../core/store.js?v=20261220-polish1';
+import { ytThumbSrc, mountYtThumbs } from '../core/ytthumb.js?v=20261220-polish1';
 
 export const HUB_URL = 'https://henry88587113-tech.github.io/playon-3d/#/';
 
@@ -83,7 +83,7 @@ export function openItemModal(item, zoneId) {
   const extra = item.extra && zoneId === 'eco' ? `<div class="detail-extra"><img src="${esc(item.extra)}" alt="${esc(L(item.title))}"></div>` : '';
   const imgBlock = imgSrc
     ? `<div class="detail-img"><img src="${esc(imgSrc)}" alt="${esc(L(item.title))}"><span class="di-badge">${esc(badge)}</span></div>`
-    : `<div class="detail-placeholder"><div class="dp-icon">${esc(item.icon || '🏛')}</div><div class="dp-num">${esc(item.num || '')}</div><span class="dp-ph">${esc(t('승인본 교체 슬롯'))}</span></div>`;
+    : `<div class="detail-placeholder"><div class="dp-icon">${esc(item.icon || '🏛')}</div><div class="dp-num">${esc(item.num || '')}</div><span class="dp-ph">${esc(t('디지털 아카이브'))}</span></div>`;
   const notice = zoneId === 'uiwang'
     ? `<div class="detail-notice">${esc(t('공식 로고와 지회 사진은 무단으로 복제하지 않습니다. 승인본을 받으면 [전용 관리자]에서 이 슬롯에 바로 올릴 수 있습니다.'))}</div>`
     : '';
