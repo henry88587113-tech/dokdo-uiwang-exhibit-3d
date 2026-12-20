@@ -1,10 +1,10 @@
 // 3D 디지털 독도 전시관 — 3D 전시관 화면 (#/exhibit)
-import { t, L, getLang } from '../core/i18n.js?v=20261220-cam2';
-import { esc, isModalOpen, toast, openModal, closeModal } from '../core/ui.js?v=20261220-cam2';
-import { ZONES, ZONE_MAP, EXHIBIT_TITLE, ORG_NAME } from '../data/content.js?v=20261220-cam2';
-import { getYoutube, getUploads, listGuestbook } from '../core/store.js?v=20261220-cam2';
-import { headerHtml, bindCommon, openCinemaModal, openItemModal } from './common.js?v=20261220-cam2';
-import { mountHall } from '../three/hall3d.js?v=20261220-cam2';
+import { t, L, getLang } from '../core/i18n.js?v=20261220-err1';
+import { esc, isModalOpen, toast, openModal, closeModal } from '../core/ui.js?v=20261220-err1';
+import { ZONES, ZONE_MAP, EXHIBIT_TITLE, ORG_NAME } from '../data/content.js?v=20261220-err1';
+import { getYoutube, getUploads, listGuestbook } from '../core/store.js?v=20261220-err1';
+import { headerHtml, bindCommon, openCinemaModal, openItemModal } from './common.js?v=20261220-err1';
+import { mountHall } from '../three/hall3d.js?v=20261220-err1';
 
 const ZONE_LABEL = {
   hall: { icon: '🏛️', key: 'hall' },

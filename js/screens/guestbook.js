@@ -1,8 +1,8 @@
 // 3D 디지털 독도 전시관 — 방명록 (#/guestbook)
-import { t, getLang } from '../core/i18n.js?v=20261220-cam2';
-import { esc, toast, fmtDate } from '../core/ui.js?v=20261220-cam2';
-import { listGuestbook, addGuestbook, deleteGuestbook } from '../core/store.js?v=20261220-cam2';
-import { headerHtml, footerHtml, bindCommon } from './common.js?v=20261220-cam2';
+import { t, getLang } from '../core/i18n.js?v=20261220-err1';
+import { esc, toast, fmtDate } from '../core/ui.js?v=20261220-err1';
+import { listGuestbook, addGuestbook, deleteGuestbook } from '../core/store.js?v=20261220-err1';
+import { headerHtml, footerHtml, bindCommon } from './common.js?v=20261220-err1';
 
 export function mountGuestbook(root) {
   root.innerHTML = `
