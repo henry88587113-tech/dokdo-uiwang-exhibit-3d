@@ -261,12 +261,14 @@ kbd{display:inline-block;font-family:inherit;font-size:11.5px;font-weight:800;ba
 /* ---------- Exhibit (3D hall) ---------- */
 .exhibit-page{position:relative;height:calc(100dvh - var(--header-h));min-height:460px;background:#0b2a4a;overflow:hidden}
 .hall3d{position:absolute;inset:0}
-.hall3d canvas{display:block;width:100%!important;height:100%!important;touch-action:none;outline:none}
+.hall3d canvas{display:block;width:100%!important;height:100%!important;touch-action:none;outline:none;cursor:grab}
+.hall3d canvas.is-dragging{cursor:grabbing!important}
 .hud{position:absolute;inset:0;pointer-events:none;z-index:5}
 .hud>*{pointer-events:auto}
 .hud-zone{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.94);color:var(--navy);font-size:13px;font-weight:800;padding:8px 13px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.22);max-width:min(70vw,360px)}
 .hud-zone .hz-emoji{font-size:16px}
-.hud-hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(8,28,50,.72);color:#e8f2fb;font-size:11.5px;font-weight:700;padding:7px 13px;border-radius:999px;backdrop-filter:blur(4px);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.hud-hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(8,28,50,.72);color:#e8f2fb;font-size:11.5px;font-weight:700;padding:7px 13px;border-radius:999px;backdrop-filter:blur(4px);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none!important}
+.hud-hint .hh-mob{display:none}
 .hud-hover{position:absolute;left:50%;bottom:126px;transform:translateX(-50%) translateY(8px);opacity:0;transition:opacity .15s,transform .15s;background:rgba(201,162,39,.96);color:#2a1f00;font-size:12.5px;font-weight:900;padding:8px 14px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.3);white-space:nowrap;pointer-events:none;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 .hud-hover.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .hud-side{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
@@ -278,7 +280,7 @@ kbd{display:inline-block;font-family:inherit;font-size:11.5px;font-weight:800;ba
 .hud-dpad button{appearance:none;border:0;border-radius:14px;background:rgba(255,255,255,.92);color:var(--navy);font-size:19px;font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.22);display:grid;place-items:center;touch-action:none;user-select:none}
 .hud-dpad button:active,.hud-dpad button.down{background:var(--gold2);transform:scale(.94)}
 .hud-dpad .dp-up{grid-area:1/2}.hud-dpad .dp-left{grid-area:2/1}.hud-dpad .dp-right{grid-area:2/3}.hud-dpad .dp-down{grid-area:3/2}
-.hud-dpad .dp-mid{grid-area:2/2;background:rgba(8,28,50,.6);color:#fff;font-size:11px;box-shadow:none;border-radius:50%}
+.hud-dpad .dp-mid{grid-area:2/2;display:grid;place-items:center;align-content:center;justify-items:center;background:rgba(8,28,50,.6);color:#fff;font-size:11px;font-weight:800;line-height:1;text-align:center;padding:0;margin:0;box-shadow:none;border-radius:50%;letter-spacing:0;text-indent:0;white-space:nowrap}
 .hud-quick{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:7px;max-width:min(760px,calc(100% - 190px));overflow-x:auto;padding:4px;scrollbar-width:none}
 .hud-quick::-webkit-scrollbar{display:none}
 .hud-quick button{appearance:none;border:0;flex:none;background:rgba(255,255,255,.94);color:var(--navy);font-weight:800;font-size:12.5px;padding:9px 13px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.22);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
@@ -292,7 +294,10 @@ kbd{display:inline-block;font-family:inherit;font-size:11.5px;font-weight:800;ba
 .hall-loading .hl-ring{width:42px;height:42px;border-radius:50%;border:4px solid rgba(255,255,255,.2);border-top-color:var(--gold2);animation:spin 1s linear infinite;margin:0 auto 10px}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (max-width:720px){
-  .hud-hint{display:none}
+  .hud-hint{display:block;left:8px;top:46px;transform:none;font-size:10.5px;padding:5px 10px;max-width:calc(100% - 16px)}
+  .hud-hint .hh-desk{display:none}
+  .hud-hint .hh-mob{display:inline}
+  .zone-toast{top:84px}
   .hud-zone{font-size:12px;padding:7px 11px;top:8px;left:8px}
   .hud-side{right:8px;top:8px;gap:6px}
   .hud-btn{font-size:11.5px;padding:8px 10px}

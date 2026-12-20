@@ -27,4 +27,4 @@ python3 -m http.server 8787
 ```
 
 ## 캐시 버전
-모든 CSS/JS `?v=20261220-v1`, 서비스워커 `dokdo-exhibit-v1-2026-12-20-v1` (network-first).
+모든 CSS/JS `?v=20261220-cam2`, 서비스워커 `dokdo-exhibit-v1-2026-12-20-v1` (network-first).

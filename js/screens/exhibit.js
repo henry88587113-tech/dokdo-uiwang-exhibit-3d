@@ -1,10 +1,10 @@
 // 3D 디지털 독도 전시관 — 3D 전시관 화면 (#/exhibit)
-import { t, L, getLang } from '../core/i18n.js?v=20261220-v1';
-import { esc, isModalOpen, toast, openModal, closeModal } from '../core/ui.js?v=20261220-v1';
-import { ZONES, ZONE_MAP, EXHIBIT_TITLE, ORG_NAME } from '../data/content.js?v=20261220-v1';
-import { getYoutube, getUploads, listGuestbook } from '../core/store.js?v=20261220-v1';
-import { headerHtml, bindCommon, openCinemaModal, openItemModal } from './common.js?v=20261220-v1';
-import { mountHall } from '../three/hall3d.js?v=20261220-v1';
+import { t, L, getLang } from '../core/i18n.js?v=20261220-cam2';
+import { esc, isModalOpen, toast, openModal, closeModal } from '../core/ui.js?v=20261220-cam2';
+import { ZONES, ZONE_MAP, EXHIBIT_TITLE, ORG_NAME } from '../data/content.js?v=20261220-cam2';
+import { getYoutube, getUploads, listGuestbook } from '../core/store.js?v=20261220-cam2';
+import { headerHtml, bindCommon, openCinemaModal, openItemModal } from './common.js?v=20261220-cam2';
+import { mountHall } from '../three/hall3d.js?v=20261220-cam2';
 
 const ZONE_LABEL = {
   hall: { icon: '🏛️', key: 'hall' },
@@ -19,7 +19,7 @@ export function mountExhibit(root, app) {
       <div class="hall-loading" id="hall-loading"><div><div class="hl-ring"></div>${esc(t('3D 전시관을 준비하고 있어요…'))}</div></div>
       <div class="hud">
         <div class="hud-zone" id="hud-zone"><span class="hz-emoji">🏛️</span><span class="hz-name">${esc(t('메인 홀'))}</span></div>
-        <div class="hud-hint">🖱️ ${esc(t('바닥 클릭: 이동 · WASD/방향키: 걷기 · 패널 클릭: 확대'))}</div>
+        <div class="hud-hint"><span class="hh-desk">🖱️ ${esc(t('드래그: 시점 회전 · 바닥 클릭: 이동 · WASD/방향키: 걷기 · 패널 클릭: 확대'))}</span><span class="hh-mob">👆 ${esc(t('드래그: 시점 회전 · 탭: 패널 보기'))}</span></div>
         <div class="hud-side">
           <button type="button" class="hud-btn red" id="hud-screen">▶ ${esc(t('영상 재생'))}</button>
           <button type="button" class="hud-btn" id="hud-cert">🎓 ${esc(t('인증서'))}</button>

@@ -178,4 +178,6 @@ export const DICT = {
   '로고': ['Logo', 'ロゴ', '标志', 'Logo', 'Logo', 'Logo'],
   '▶ 영상 재생': ['▶ Play video', '▶ 動画を再生', '▶ 播放视频', '▶ Phát video', '▶ Putar video', '▶ Reproducir video'],
   '클릭하면 16:9 큰 화면으로 재생됩니다': ['Click to play in a big 16:9 view', 'クリックすると16:9の大画面で再生されます', '点击以16:9大画面播放', 'Nhấn để phát ở màn hình 16:9', 'Klik untuk memutar di layar 16:9', 'Clic para reproducir en pantalla grande 16:9'],
+  '드래그: 시점 회전 · 탭: 패널 보기': ['Drag: rotate view · Tap: open panel', 'ドラッグ：視点回転・タップ：パネルを開く', '拖动：旋转视角 · 点击：查看展板', 'Kéo: xoay góc nhìn · Nhấn: xem bảng', 'Seret: putar pandangan · Ketuk: buka panel', 'Arrastra: girar vista · Toca: abrir panel'],
+  '드래그: 시점 회전 · 바닥 클릭: 이동 · WASD/방향키: 걷기 · 패널 클릭: 확대': ['Drag: rotate view · Click floor: move · WASD/Arrows: walk · Click panel: enlarge', 'ドラッグ：視点回転・床クリック：移動・WASD/矢印：歩く・パネルクリック：拡大', '拖动：旋转视角 · 点击地面：移动 · WASD/方向键：行走 · 点击展板：放大', 'Kéo: xoay góc nhìn · Nhấn sàn: di chuyển · WASD/Mũi tên: đi bộ · Nhấn bảng: phóng to', 'Seret: putar pandangan · Klik lantai: bergerak · WASD/Panah: jalan · Klik panel: perbesar', 'Arrastra: girar vista · Clic en suelo: moverse · WASD/Flechas: caminar · Clic en panel: ampliar'],
 };

@@ -1,9 +1,9 @@
 // 3D 디지털 독도 전시관 — 명예 관람 인증서 (#/certificate)
-import { t, L, getLang } from '../core/i18n.js?v=20261220-v1';
-import { esc, toast, downloadBlob } from '../core/ui.js?v=20261220-v1';
-import { recordCertificate } from '../core/store.js?v=20261220-v1';
-import { PHOTO, EXHIBIT_TITLE, ORG_NAME } from '../data/content.js?v=20261220-v1';
-import { headerHtml, footerHtml, bindCommon } from './common.js?v=20261220-v1';
+import { t, L, getLang } from '../core/i18n.js?v=20261220-cam2';
+import { esc, toast, downloadBlob } from '../core/ui.js?v=20261220-cam2';
+import { recordCertificate } from '../core/store.js?v=20261220-cam2';
+import { PHOTO, EXHIBIT_TITLE, ORG_NAME } from '../data/content.js?v=20261220-cam2';
+import { headerHtml, footerHtml, bindCommon } from './common.js?v=20261220-cam2';
 
 const FONT = '"Noto Sans CJK KR","Noto Sans KR","Malgun Gothic",sans-serif';
 const SERIF = '"Noto Serif CJK KR","Noto Serif KR",Georgia,serif';

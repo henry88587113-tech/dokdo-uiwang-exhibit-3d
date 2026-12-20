@@ -1,12 +1,15 @@
 // 3D 디지털 독도 전시관 — Three.js 박물관 홀 (중앙 LED 스크린 + 4개 전시 구역 + 자유 이동)
 // · 밝은 박물관 조명, 실사 독도 사진 패널, 클릭 확대, WASD/방향키/바닥 클릭/방향 패드/빠른 이동 칩
-import * as THREE from '../vendor/three.module.min.js?v=20261220-v1';
-import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, PHOTO } from '../data/content.js?v=20261220-v1';
-import { getUploads } from '../core/store.js?v=20261220-v1';
+import * as THREE from '../vendor/three.module.min.js?v=20261220-cam2';
+import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, PHOTO } from '../data/content.js?v=20261220-cam2';
+import { getUploads } from '../core/store.js?v=20261220-cam2';
 
 const HALL = { x: 17, z: 13, y: 9.4 };
 const FONT = '"Noto Sans CJK KR","Noto Sans KR","Malgun Gothic",system-ui,sans-serif';
 const SERIF = '"Noto Serif CJK KR","Noto Serif KR",Georgia,serif';
+// 카메라 오빗(아바타 뒤에서 현재 시점 방향(camYaw)을 바라봄) 설정
+const CAM = { dist: 4.9, height: 6.0, lookY: 4.0, lookAhead: 6.0, dragSens: 0.0075, yawK: 7.5 };
+const STAND_OFF = 4.2; // 패널 클릭 시 벽에서 떨어져 서는 거리
 
 const imgCache = new Map();
 function loadImage(src, cors = false) {
@@ -88,8 +91,8 @@ export function mountHall(container, opts = {}) {
   scene.background = new THREE.Color('#dfe9f4');
   scene.fog = new THREE.Fog('#e4edf6', 44, 96);
   const camera = new THREE.PerspectiveCamera(50, (container.clientWidth || 960) / (container.clientHeight || 560), 0.1, 200);
-  camera.position.set(0, 7.2, 11.2);
-  camera.lookAt(0, 2.8, -4);
+  camera.position.set(0, CAM.height, 6.4 + CAM.dist);
+  camera.lookAt(0, CAM.lookY, 6.4 - CAM.lookAhead);
 
   // ---------- lights (밝은 박물관 조명) ----------
   scene.add(new THREE.HemisphereLight(0xffffff, 0xc9b898, 1.05));
@@ -563,9 +566,10 @@ export function mountHall(container, opts = {}) {
   scene.add(avatar);
 
   const state = {
-    x: 0, z: 6.4, yaw: 0, // yaw 0 → 북쪽(-z) 바라봄
-    target: null, moving: false, bob: 0, zone: 'hall',
-    camPos: new THREE.Vector3(0, 7.2, 11.2), camLook: new THREE.Vector3(0, 2.8, -4),
+    x: 0, z: 6.4, yaw: 0, // yaw 0 → 북쪽(-z) 바라봄 (아바타가 서 있는 방향)
+    camYaw: 0, camYawTarget: 0, // 카메라 시점 yaw (0 → 북쪽 정면). 드래그·구역 이동·패널 클릭으로 회전
+    target: null, restYaw: null, moving: false, bob: 0, zone: 'hall',
+    camPos: new THREE.Vector3(0, CAM.height, 6.4 + CAM.dist), camLook: new THREE.Vector3(0, CAM.lookY, 6.4 - CAM.lookAhead),
     hovered: null,
   };
   avatar.position.set(state.x, 0, state.z);
@@ -583,19 +587,48 @@ export function mountHall(container, opts = {}) {
   function walkTo(x, z) {
     state.target = { x: Math.max(-HALL.x + 1.0, Math.min(HALL.x - 1.0, x)), z: Math.max(-HALL.z + 1.0, Math.min(HALL.z - 1.0, z)) };
   }
+  function wrapAngle(a) { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }
+  function clearHover() {
+    if (!state.hovered) return;
+    state.hovered = null;
+    dom.style.cursor = 'default';
+    interactables.forEach((m) => m.scale.setScalar(1));
+    if (opts.onHover) { try { opts.onHover(null); } catch (_) {} }
+  }
+  // 카메라 시점을 가장 가까운 방향으로 부드럽게 회전 (여러 바퀴 회전 누적과 무관하게)
+  function turnTo(yaw) {
+    state.camYawTarget += wrapAngle(yaw - state.camYawTarget);
+  }
+  function clampCamX(x) { return Math.max(-HALL.x + 1.0, Math.min(HALL.x - 1.0, x)); }
+  function clampCamZ(z) { return Math.max(-HALL.z + 1.0, Math.min(HALL.z - 1.0, z)); }
   function teleport(zoneId) {
-    const zone = zoneId === 'hall' ? { travel: [0, 1.2], look: [0, 4.5, -13] } : ZONE_MAP[zoneId]; if (!zone) return;
-    state.x = zone.travel[0]; state.z = zone.travel[1]; state.target = null;
+    const zone = zoneId === 'hall' ? { travel: [0, 4.6], look: [0, 4.5, -13] } : ZONE_MAP[zoneId]; if (!zone) return;
+    clearHover();
+    state.x = zone.travel[0]; state.z = zone.travel[1]; state.target = null; state.restYaw = null;
     const lx = zone.look[0] - state.x, lz = zone.look[2] - state.z;
-    state.yaw = Math.atan2(-lx, -lz);
+    const faceYaw = Math.atan2(-lx, -lz);
+    state.yaw = faceYaw;
     avatar.position.set(state.x, 0, state.z); avatar.rotation.y = state.yaw;
-    // snap camera to the new side
-    const south = zoneId === 'uiwang' || zoneId === 'cert';
-    state.camPos.set(clampCamX(state.x), 7.3, south ? Math.max(-11.4, state.z - 9.2) : Math.min(11.8, state.z + 8.8));
-    state.camLook.set(state.x, south ? 3.1 : 4.0, state.z + (south ? 2.8 : -4.2));
+    // 카메라 시점도 해당 벽을 정면(수직)으로 바라보게 부드럽게 회전
+    turnTo(faceYaw);
     setZone(computeZone());
   }
-  function clampCamX(x) { return Math.max(-13.5, Math.min(13.5, x)); }
+  // 패널이 붙은 벽을 판별해 그 벽 정면 시점으로 카메라를 돌리고, 아바타를 패널 앞으로 걸어가게 함
+  function focusWallAt(wx, wz) {
+    if (wx > HALL.x - 3.2) {            // 동벽 (생태·지리관) — 서쪽에서 동쪽(+X)을 정면으로
+      walkTo(HALL.x - STAND_OFF, wz); state.restYaw = -Math.PI / 2; turnTo(-Math.PI / 2);
+    } else if (wx < -HALL.x + 3.2) {    // 서벽 (역사관) — 동쪽에서 서쪽(-X)을 정면으로
+      walkTo(-HALL.x + STAND_OFF, wz); state.restYaw = Math.PI / 2; turnTo(Math.PI / 2);
+    } else if (wz > HALL.z - 3.2) {     // 남벽 (의왕지회 · 인증서/방명록) — 북쪽에서 남쪽(+Z)을 정면으로
+      walkTo(wx, HALL.z - STAND_OFF); state.restYaw = Math.PI; turnTo(Math.PI);
+    } else if (wz < -HALL.z + 3.2) {    // 북벽 (메인 LED 스크린) — 남쪽에서 북쪽(-Z)을 정면으로
+      walkTo(wx, -HALL.z + STAND_OFF + 2.0); state.restYaw = 0; turnTo(0);
+    }
+  }
+  function focusPanel(obj) {
+    const wp = new THREE.Vector3(); obj.getWorldPosition(wp);
+    focusWallAt(wp.x, wp.z);
+  }
 
   // ---------- input ----------
   const dom = renderer.domElement;
@@ -631,20 +664,46 @@ export function mountHall(container, opts = {}) {
     if (f.length) return { kind: 'floor', point: f[0].point };
     return null;
   }
-  let downPos = null;
-  function onPointerDown(e) { downPos = { x: e.clientX, y: e.clientY }; }
+  // 포인터: 짧은 탭/클릭 = 패널·바닥 선택, 좌우 드래그(터치 1손가락·마우스) = 카메라 시점(yaw) 360° 회전
+  const drag = { active: false, id: null, lastX: 0, startX: 0, startY: 0, moved: false };
+  function onPointerDown(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    drag.active = true; drag.id = e.pointerId; drag.lastX = e.clientX; drag.startX = e.clientX; drag.startY = e.clientY; drag.moved = false;
+    try { dom.setPointerCapture(e.pointerId); } catch (_) {}
+    dom.classList.add('is-dragging');
+  }
+  function onPointerLeave() { if (!drag.active) clearHover(); }
   function onPointerUp(e) {
-    if (!downPos) return;
-    const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
-    downPos = null;
-    if (moved > 9) return;
+    if (!drag.active || (drag.id !== null && e.pointerId !== drag.id)) return;
+    const wasMoved = drag.moved;
+    drag.active = false; drag.id = null; drag.moved = false;
+    dom.classList.remove('is-dragging');
+    try { dom.releasePointerCapture(e.pointerId); } catch (_) {}
+    if (e.pointerType !== 'touch') dom.style.cursor = state.hovered ? 'pointer' : 'default';
+    if (wasMoved) return;
     const h = hitTest(e);
     if (!h) return;
     if (h.kind === 'interact') { handleInteract(h.hit.object); return; }
     if (h.kind === 'floor') { walkTo(h.point.x, h.point.z); if (opts.onFloorClick) opts.onFloorClick(h.point); }
   }
+  function onPointerCancel(e) {
+    if (!drag.active || e.pointerId !== drag.id) return;
+    drag.active = false; drag.id = null; drag.moved = false;
+    dom.classList.remove('is-dragging');
+  }
   let hoverRaf = 0;
   function onPointerMove(e) {
+    if (drag.active && e.pointerId === drag.id) {
+      const dx = e.clientX - drag.lastX; drag.lastX = e.clientX;
+      if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 7) drag.moved = true;
+      if (drag.moved) {
+        // 오른쪽으로 드래그 → 시점 왼쪽 회전, 왼쪽으로 드래그 → 시점 오른쪽 회전 (장면을 잡고 미는 느낌)
+        state.camYawTarget += dx * CAM.dragSens;
+        state.target = null; state.restYaw = null;
+        clearHover();
+      }
+      return;
+    }
     if (e.pointerType === 'touch') return;
     if (hoverRaf) return;
     hoverRaf = requestAnimationFrame(() => {
@@ -661,14 +720,16 @@ export function mountHall(container, opts = {}) {
   }
   function handleInteract(obj) {
     const u = obj.userData || {};
-    if (u.type === 'item') { if (opts.onOpenItem) opts.onOpenItem(u.item, u.zoneId); return; }
-    if (u.type === 'screen') { if (opts.onOpenScreen) opts.onOpenScreen(); return; }
-    if (u.type === 'cert') { if (opts.onGo) opts.onGo('#/certificate'); return; }
-    if (u.type === 'guestbook' || u.type === 'board') { if (opts.onGo) opts.onGo('#/guestbook'); return; }
+    if (u.type === 'item') { focusPanel(obj); if (opts.onOpenItem) opts.onOpenItem(u.item, u.zoneId); return; }
+    if (u.type === 'screen') { turnTo(0); if (opts.onOpenScreen) opts.onOpenScreen(); return; }
+    if (u.type === 'cert') { focusPanel(obj); if (opts.onGo) opts.onGo('#/certificate'); return; }
+    if (u.type === 'guestbook' || u.type === 'board') { focusPanel(obj); if (opts.onGo) opts.onGo('#/guestbook'); return; }
   }
   dom.addEventListener('pointerdown', onPointerDown);
   dom.addEventListener('pointerup', onPointerUp);
+  dom.addEventListener('pointercancel', onPointerCancel);
   dom.addEventListener('pointermove', onPointerMove);
+  dom.addEventListener('pointerleave', onPointerLeave);
 
   // ---------- resize ----------
   function resize() {
@@ -688,16 +749,22 @@ export function mountHall(container, opts = {}) {
     raf = requestAnimationFrame(step);
     const dt = Math.min(0.05, clock.getDelta());
     const now = clock.elapsedTime;
-    // input direction (world: -z north)
-    let ix = 0, iz = 0;
-    if (keys.has('KeyW') || keys.has('ArrowUp')) iz -= 1;
-    if (keys.has('KeyS') || keys.has('ArrowDown')) iz += 1;
-    if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
-    if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
+    // 카메라 시점 yaw 부드럽게 추적 (드래그·구역 이동·패널 클릭)
+    state.camYaw += (state.camYawTarget - state.camYaw) * Math.min(1, 1 - Math.exp(-dt * CAM.yawK));
+    // 입력 방향 — 현재 카메라가 바라보는 방향(camYaw) 기준: ▲ 앞, ▼ 뒤, ◀ 왼쪽, ▶ 오른쪽
+    let fwd = 0, str = 0;
+    if (keys.has('KeyW') || keys.has('ArrowUp')) fwd += 1;
+    if (keys.has('KeyS') || keys.has('ArrowDown')) fwd -= 1;
+    if (keys.has('KeyD') || keys.has('ArrowRight')) str += 1;
+    if (keys.has('KeyA') || keys.has('ArrowLeft')) str -= 1;
     let vx = 0, vz = 0;
     const speed = 6.4;
-    if (ix || iz) {
-      const len = Math.hypot(ix, iz); vx = (ix / len) * speed; vz = (iz / len) * speed;
+    if (fwd || str) {
+      const fx = -Math.sin(state.camYaw), fz = -Math.cos(state.camYaw); // 앞 방향
+      const rx = Math.cos(state.camYaw), rz = -Math.sin(state.camYaw);  // 오른쪽 방향
+      const dx = fx * fwd + rx * str, dz = fz * fwd + rz * str;
+      const len = Math.hypot(dx, dz) || 1;
+      vx = (dx / len) * speed; vz = (dz / len) * speed;
     } else if (state.target) {
       const dx = state.target.x - state.x, dz = state.target.z - state.z;
       const d = Math.hypot(dx, dz);
@@ -709,10 +776,12 @@ export function mountHall(container, opts = {}) {
       state.x = Math.max(-HALL.x + 0.95, Math.min(HALL.x - 0.95, state.x + vx * dt));
       state.z = Math.max(-HALL.z + 0.95, Math.min(HALL.z - 0.95, state.z + vz * dt));
       const wantYaw = Math.atan2(-vx, -vz);
-      let dy = wantYaw - state.yaw;
-      while (dy > Math.PI) dy -= Math.PI * 2;
-      while (dy < -Math.PI) dy += Math.PI * 2;
-      state.yaw += dy * Math.min(1, dt * 12);
+      state.yaw += wrapAngle(wantYaw - state.yaw) * Math.min(1, dt * 12);
+    } else if (state.restYaw != null) {
+      // 걷기 도착 후에는 바라보던 벽 쪽으로 아바타 방향 정렬
+      const dy = wrapAngle(state.restYaw - state.yaw);
+      state.yaw += dy * Math.min(1, dt * 10);
+      if (Math.abs(dy) < 0.02) { state.yaw = state.restYaw; state.restYaw = null; }
     }
     avatar.position.set(state.x, 0, state.z);
     avatar.rotation.y = state.yaw;
@@ -722,14 +791,14 @@ export function mountHall(container, opts = {}) {
     cap.position.y = 1.72 + (state.moving ? Math.abs(Math.sin(state.bob)) * 0.04 : 0);
     // zone
     setZone(computeZone());
-    // camera follow (south strip → camera moves to north side looking south)
-    const south = state.z > 9.6;
+    // camera orbit: 아바타 뒤(camYaw 반대편)에서 camYaw 방향을 바라봄 → 어느 벽이든 정면으로 보임
+    const sy = Math.sin(state.camYaw), cy = Math.cos(state.camYaw);
     const wantPos = new THREE.Vector3(
-      clampCamX(state.x),
-      7.3,
-      south ? Math.max(-11.2, state.z - 9.4) : Math.min(11.9, state.z + 8.9)
+      clampCamX(state.x + sy * CAM.dist),
+      CAM.height,
+      clampCamZ(state.z + cy * CAM.dist)
     );
-    const wantLook = new THREE.Vector3(state.x, south ? 3.1 : 4.0, state.z + (south ? 2.8 : -4.2));
+    const wantLook = new THREE.Vector3(state.x - sy * CAM.lookAhead, CAM.lookY, state.z - cy * CAM.lookAhead);
     const k = 1 - Math.exp(-dt * 5.5);
     state.camPos.lerp(wantPos, k); state.camLook.lerp(wantLook, k);
     camera.position.copy(state.camPos); camera.lookAt(state.camLook);
@@ -764,20 +833,23 @@ export function mountHall(container, opts = {}) {
     },
     refreshLed() { drawLed(); },
     refreshBoard() { const r = records.find((x) => x.kind === 'board'); if (r) { drawBoardPanel(r); r.tex.needsUpdate = true; } },
-    faceItem(id) { const rec = records.find((r) => r.kind === 'item' && r.item.id === id); if (!rec) return; const wp = new THREE.Vector3(); rec.mesh.getWorldPosition(wp); walkTo(wp.x + (wp.x < 0 ? 3.2 : wp.x > 0 ? -3.2 : 0), wp.z + (wp.z > 12 ? -2.6 : 1.6)); },
+    faceItem(id) { const rec = records.find((r) => r.kind === 'item' && r.item.id === id); if (!rec) return; focusPanel(rec.mesh); },
+    turnTo(yaw) { turnTo(yaw); },
     resize,
     destroy() {
       destroyed = true; cancelAnimationFrame(raf); if (hoverRaf) cancelAnimationFrame(hoverRaf);
       window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur);
       window.removeEventListener('resize', resize); if (ro) ro.disconnect();
-      dom.removeEventListener('pointerdown', onPointerDown); dom.removeEventListener('pointerup', onPointerUp); dom.removeEventListener('pointermove', onPointerMove);
+      dom.removeEventListener('pointerdown', onPointerDown); dom.removeEventListener('pointerup', onPointerUp); dom.removeEventListener('pointercancel', onPointerCancel); dom.removeEventListener('pointermove', onPointerMove); dom.removeEventListener('pointerleave', onPointerLeave);
       scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { const mats = Array.isArray(o.material) ? o.material : [o.material]; mats.forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); } });
       renderer.dispose(); if (dom.parentNode) dom.parentNode.removeChild(dom);
     },
     debug() {
       return {
         ready, zone: state.zone, avatar: { x: +state.x.toFixed(2), z: +state.z.toFixed(2), yaw: +state.yaw.toFixed(2) },
-        camera: { x: +camera.position.x.toFixed(2), y: +camera.position.y.toFixed(2), z: +camera.position.z.toFixed(2) },
+        camYaw: +state.camYaw.toFixed(3), camYawTarget: +state.camYawTarget.toFixed(3),
+        camForward: { x: +(-Math.sin(state.camYaw)).toFixed(3), z: +(-Math.cos(state.camYaw)).toFixed(3) },
+        camera: { x: +camera.position.x.toFixed(2), y: +camera.position.y.toFixed(2), z: +camera.position.z.toFixed(2) }, camLook: { x: +state.camLook.x.toFixed(2), y: +state.camLook.y.toFixed(2), z: +state.camLook.z.toFixed(2) },
         panels: records.filter((r) => r.kind === 'item').map((r) => r.item.id),
         interactables: interactables.length,
         canvas: { w: dom.clientWidth, h: dom.clientHeight },
