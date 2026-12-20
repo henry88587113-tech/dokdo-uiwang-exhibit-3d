@@ -70,13 +70,13 @@ export const ZONES = [
     travel: [8.6, 10.2], look: [8.6, 3.0, 12.9],
     title: T('명예 관람 인증서 & 방명록', 'Certificate & Guestbook', '名誉観覧証・芳名録', '名誉参观证书·留言簿', 'Chứng nhận & Sổ lưu bút', 'Sertifikat & Buku Tamu', 'Certificado y Libro de Visitas'),
     desc: T(
-      '이름과 소속을 넣어 명예 관람 인증서를 PNG로 받고, 독도에 대한 응원 한마디를 방명록에 남겨 보세요.',
-      'Enter your name and organization to get a Certificate of Honorary Visit as a PNG, and leave a cheer for Dokdo in the guestbook.',
-      '名前と所属を入れて名誉観覧証をPNGで受け取り、独島への応援メッセージを芳名録に残しましょう。',
-      '输入姓名和所属，即可获得荣誉参观证书PNG，并在留言簿上留下对独岛的应援。',
-      'Nhập tên và đơn vị để nhận Chứng nhận Danh dự dạng PNG, và để lại lời cổ vũ cho Dokdo trong sổ lưu bút.',
-      'Masukkan nama dan instansi untuk mendapatkan Sertifikat Kunjungan Kehormatan dalam format PNG, dan tinggalkan pesan dukungan untuk Dokdo di buku tamu.',
-      'Ingresa tu nombre y entidad para obtener un Certificado de Visita Honorífica en PNG y deja un mensaje de apoyo a Dokdo en el libro de visitas.'
+      '이름과 소속을 넣어 명예 관람 인증서를 그림 파일로 저장하고, 독도에 대한 응원 한마디를 방명록에 남겨 보세요.',
+      'Enter your name and organization to save a Certificate of Honorary Visit as an image file, and leave a cheer for Dokdo in the guestbook.',
+      '名前と所属を入れて名誉観覧証を画像ファイルで保存し、独島への応援メッセージを芳名録に残しましょう。',
+      '输入姓名和所属，即可将荣誉参观证书保存为图片文件，并在留言簿上留下对独岛的应援。',
+      'Nhập tên và đơn vị để lưu Chứng nhận Danh dự thành tệp hình ảnh, và để lại lời cổ vũ cho Dokdo trong sổ lưu bút.',
+      'Masukkan nama dan instansi untuk menyimpan Sertifikat Kunjungan Kehormatan sebagai berkas gambar, dan tinggalkan pesan dukungan untuk Dokdo di buku tamu.',
+      'Ingresa tu nombre y entidad para guardar un Certificado de Visita Honorífica como archivo de imagen y deja un mensaje de apoyo a Dokdo en el libro de visitas.'
     ),
   },
 ];
@@ -307,7 +307,7 @@ export const UIWANG = [
     ),
   },
   {
-    id: 'u3', slot: 'uiwang_3', num: '03', icon: '🖥️', accent: '#b8860b', year: '2025–2026',
+    id: 'u3', slot: 'uiwang_3', num: '03', icon: '📺', accent: '#b8860b', year: '2025–2026',
     title: T('찾아가는 독도 디지털 체험관', 'The visiting Dokdo Digital Experience Center', '出前 独島デジタル体験館', '流动独岛数字体验馆', 'Phòng trải nghiệm số Dokdo lưu động', 'Pusat Pengalaman Digital Dokdo keliling', 'Centro Digital de Dokdo itinerante'),
     body: T(
       '2025~2026년 「찾아가는 독도 디지털 체험관」을 운영합니다. 학교와 기관을 직접 찾아가 누구나 쉽게 독도를 체험하고 배우는 프로그램입니다.',

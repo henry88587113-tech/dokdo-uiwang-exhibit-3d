@@ -1,7 +1,7 @@
 // 3D 디지털 독도 전시관 — 0원 자체 다국어(i18n) 엔진 (KO · EN · JA · ZH · VI · ID · ES)
 // · 브라우저 자동번역(notranslate)은 잠가 두고, 우리 사전으로만 번역합니다.
 // · 화면은 t('한국어 원문') / localize({ko,en,...}) 로 그려지고, 언어를 바꾸면 현재 화면을 다시 그립니다.
-import { DICT } from '../data/i18n-dict.js?v=20261220-err1';
+import { DICT } from '../data/i18n-dict.js?v=20261220-desk3';
 
 export const LANGS = [
   { code: 'ko', label: 'KO', name: '한국어', htmlLang: 'ko' },
@@ -64,24 +64,39 @@ export function setLang(code) {
 }
 export function onLangChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
+// 터치 편한 언어 드롭다운 (🌐 한국어 ▾) — 헤더의 작은 7개국어 칩을 대신합니다.
 export function langSwitchHtml() {
-  return `<div class="lang-switch" role="group" aria-label="Language">${LANGS.map((l) => `<button type="button" class="ls-btn${l.code === lang ? ' on' : ''}" data-lang="${l.code}" title="${l.name}" aria-label="${l.name}">${l.label}</button>`).join('')}</div>`;
+  const cur = langInfo();
+  return `<label class="lang-switch" title="Language">
+    <span class="ls-globe" aria-hidden="true">🌐</span>
+    <span class="ls-label" data-lang-label>${cur.name}</span>
+    <span class="ls-caret" aria-hidden="true">▾</span>
+    <select class="ls-select" data-lang-select aria-label="${cur.name} — Language">
+      ${LANGS.map((l) => `<option value="${l.code}"${l.code === lang ? ' selected' : ''}>${l.name}</option>`).join('')}
+    </select>
+  </label>`;
 }
 
 function renderSwitches() {
-  document.querySelectorAll('.lang-switch .ls-btn').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
+  const info = langInfo();
+  document.querySelectorAll('.lang-switch').forEach((w) => {
+    const lab = w.querySelector('[data-lang-label]'); if (lab) lab.textContent = info.name;
+    const sel = w.querySelector('[data-lang-select]'); if (sel && sel.value !== lang) sel.value = lang;
+    sel && sel.setAttribute('aria-label', info.name + ' — Language');
+  });
 }
 
-// 헤더에 심어 둔 언어 스위치를 클릭하면 즉시 전환 (이벤트 위임 — 한 번만 등록)
+// 헤더에 심어 둔 언어 드롭다운을 바꾸면 즉시 전환 (이벤트 위임 — 한 번만 등록)
 let delegated = false;
 export function initI18n() {
   document.documentElement.lang = langInfo().htmlLang;
   if (delegated) return;
   delegated = true;
-  document.addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('.lang-switch .ls-btn');
-    if (!b) return;
-    setLang(b.dataset.lang);
-  });
+  const onChange = (e) => {
+    const s = e.target && e.target.closest && e.target.closest('.lang-switch .ls-select');
+    if (!s) return;
+    setLang(s.value);
+  };
+  document.addEventListener('change', onChange);
 }
 export function mountLangSwitch() { renderSwitches(); }

@@ -1,9 +1,10 @@
 // 3D 디지털 독도 전시관 — 홈(랜딩)
-import { t, L } from '../core/i18n.js?v=20261220-err1';
-import { esc } from '../core/ui.js?v=20261220-err1';
-import { ZONES, EXHIBIT_TITLE, ORG_NAME, PHOTO } from '../data/content.js?v=20261220-err1';
-import { getYoutube } from '../core/store.js?v=20261220-err1';
-import { headerHtml, footerHtml, bindCommon, openCinemaModal, openSourcesModal, openGuideModal, HUB_URL } from './common.js?v=20261220-err1';
+import { t, L } from '../core/i18n.js?v=20261220-desk3';
+import { esc } from '../core/ui.js?v=20261220-desk3';
+import { ZONES, EXHIBIT_TITLE, ORG_NAME, PHOTO } from '../data/content.js?v=20261220-desk3';
+import { getYoutube } from '../core/store.js?v=20261220-desk3';
+import { headerHtml, footerHtml, bindCommon, openCinemaModal, openSourcesModal, openGuideModal, HUB_URL } from './common.js?v=20261220-desk3';
+import { ytThumbSrc, mountYtThumbs } from '../core/ytthumb.js?v=20261220-desk3';
 
 const ZONE_IMG = {
   history: PHOTO.doc1906,
@@ -14,7 +15,7 @@ const ZONE_IMG = {
 
 export function mountHome(root) {
   const video = getYoutube();
-  const thumb = `https://i.ytimg.com/vi/${encodeURIComponent(video.id)}/hqdefault.jpg`;
+  const thumb = ytThumbSrc(video.id);
   const zoneCards = ZONES.map((z, i) => {
     const img = ZONE_IMG[z.id];
     const thumbHtml = img
@@ -55,7 +56,7 @@ export function mountHome(root) {
           </div>
         </div>
         <div class="hero-card" id="hero-video-card" role="button" tabindex="0" aria-label="${esc(t('대형 스크린 영상 재생'))}">
-          <img src="${thumb}" alt="${esc(video.title || 'Dokdo')}" onerror="this.onerror=null;this.src='${PHOTO.sunset}'">
+          <img src="${thumb}" data-yt-id="${esc(video.id)}" data-yt-fallback="${PHOTO.sunset}" alt="${esc(video.title || 'Dokdo')}">
           <div class="hc-shade"></div>
           <span class="hc-live"><i></i>MAIN LED</span>
           <span class="hc-play" aria-hidden="true"></span>
@@ -82,12 +83,12 @@ export function mountHome(root) {
     <section class="section" id="led">
       <div class="led-preview">
         <div class="led-frame" id="led-preview-frame" role="button" tabindex="0" aria-label="${esc(t('대형 스크린 영상 재생'))}">
-          <img src="${thumb}" alt="${esc(video.title || 'Dokdo')}" onerror="this.onerror=null;this.src='${PHOTO.sunset}'">
+          <img src="${thumb}" data-yt-id="${esc(video.id)}" data-yt-fallback="${PHOTO.sunset}" alt="${esc(video.title || 'Dokdo')}">
           <div class="led-overlay"><span class="lo-play" aria-hidden="true"></span><b>▶ ${esc(t('영상 재생'))}</b></div>
         </div>
         <div class="led-side">
           <h3>📺 ${esc(t('중앙 대형 LED 스크린'))}</h3>
-          <p>${esc(t('전시관 메인 홀 정면의 초대형 LED 스크린에서 독도 소개 영상을 16:9 시네마 화면으로 재생합니다.'))}</p>
+          <p>${esc(t('전시관 메인 홀 정면의 초대형 LED 스크린에서 독도 소개 영상을 16:9 영상 화면으로 재생합니다.'))}</p>
           <ul>
             <li>${esc(t('유튜브 공식 임베드(youtube-nocookie.com)로 안전하게 재생'))}</li>
             <li>${esc(t('관리자는 URL 한 줄만 붙여넣으면 영상이 바로 교체'))}</li>
@@ -110,9 +111,9 @@ export function mountHome(root) {
         </div>
       </div>
       <div class="steps3">
-        <div class="step-card"><span class="sc-n">1</span><div><b>${esc(t('입장하고 걷기'))}</b><p>${esc(t('WASD·방향키 또는 바닥 클릭으로 이동하고, 휴대폰은 왼쪽 아래 방향 패드를 누릅니다.'))}</p></div></div>
+        <div class="step-card"><span class="sc-n">1</span><div><b>${esc(t('입장하고 걷기'))}</b><p>${esc(t('방향키나 바닥 클릭으로 이동하고, 휴대폰은 왼쪽 아래 방향 패드를 누릅니다.'))}</p></div></div>
         <div class="step-card"><span class="sc-n">2</span><div><b>${esc(t('패널 클릭해서 확대'))}</b><p>${esc(t('벽면 패널과 중앙 LED 스크린을 누르면 고화질 해설 카드와 영상이 열립니다.'))}</p></div></div>
-        <div class="step-card"><span class="sc-n">3</span><div><b>${esc(t('인증서 · 방명록'))}</b><p>${esc(t('명예 관람 인증서를 PNG로 받거나 인쇄하고, 방명록에 응원 한마디를 남겨 보세요.'))}</p></div></div>
+        <div class="step-card"><span class="sc-n">3</span><div><b>${esc(t('인증서 · 방명록'))}</b><p>${esc(t('명예 관람 인증서를 그림 파일로 저장하거나 인쇄하고, 방명록에 응원 한마디를 남겨 보세요.'))}</p></div></div>
       </div>
     </section>
 
@@ -126,6 +127,7 @@ export function mountHome(root) {
   </div>`;
 
   bindCommon(root);
+  mountYtThumbs(root, PHOTO.sunset);
   const openVideo = () => openCinemaModal(getYoutube());
   root.querySelector('#cta-screen')?.addEventListener('click', openVideo);
   root.querySelector('#hero-video-card')?.addEventListener('click', openVideo);

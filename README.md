@@ -27,4 +27,10 @@ python3 -m http.server 8787
 ```
 
 ## 캐시 버전
-모든 CSS/JS `?v=20261220-err1`, 서비스워커 `dokdo-exhibit-v1-2026-12-20-v1` (network-first).
+모든 CSS/JS `?v=20261220-desk3`, 서비스워커 `dokdo-exhibit-v3-2026-12-20-desk3` (network-first).
+
+## 2026-12-20 데스크③ 수리
+- 헤더 언어 선택: 7개국어 칩 → `🌐 한국어 ▾` 드롭다운(터치 42~44px), 모바일 390px 헤더 `? 사용법` 잘림 해소
+- 모달 닫기(✕) 고대비, `WASD`→`방향키` · `PNG로 저장`→`그림 파일로 저장` · `유튜브 시네마 모달`→`영상 보기`
+- 3D 캔버스 이모지 → 벡터 아이콘(깨진 글리프 방지), 유튜브 썸네일 `maxresdefault`→`sddefault`→`hqdefault` 우선
+- WebGL 실패 안전 화면(`[다시 시도]` + `[📝 2D 전시관으로 바로 보기]`, `#/exhibit?view=2d` 2D 전시관)

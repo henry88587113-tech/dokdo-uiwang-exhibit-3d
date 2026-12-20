@@ -1,9 +1,9 @@
 // 3D 디지털 독도 전시관 — 명예 관람 인증서 (#/certificate)
-import { t, L, getLang } from '../core/i18n.js?v=20261220-err1';
-import { esc, toast, downloadBlob } from '../core/ui.js?v=20261220-err1';
-import { recordCertificate } from '../core/store.js?v=20261220-err1';
-import { PHOTO, EXHIBIT_TITLE, ORG_NAME } from '../data/content.js?v=20261220-err1';
-import { headerHtml, footerHtml, bindCommon } from './common.js?v=20261220-err1';
+import { t, L, getLang } from '../core/i18n.js?v=20261220-desk3';
+import { esc, toast, downloadBlob } from '../core/ui.js?v=20261220-desk3';
+import { recordCertificate } from '../core/store.js?v=20261220-desk3';
+import { PHOTO, EXHIBIT_TITLE, ORG_NAME } from '../data/content.js?v=20261220-desk3';
+import { headerHtml, footerHtml, bindCommon } from './common.js?v=20261220-desk3';
 
 const FONT = '"Noto Sans CJK KR","Noto Sans KR","Malgun Gothic",sans-serif';
 const SERIF = '"Noto Serif CJK KR","Noto Serif KR",Georgia,serif';
@@ -128,7 +128,7 @@ export function mountCertificate(root, app) {
       <div class="page-head">
         <div class="ph-kicker">CERTIFICATE OF HONORARY VISIT</div>
         <h1>🎓 ${esc(t('명예 관람 인증서'))}</h1>
-        <p>${esc(t('이름과 소속을 넣으면 나만의 명예 관람 인증서가 완성됩니다. PNG 이미지로 저장하거나 인쇄해서 간직하세요.'))}</p>
+        <p>${esc(t('이름과 소속을 넣으면 나만의 명예 관람 인증서가 완성됩니다. 그림 파일로 저장하거나 인쇄해서 간직하세요.'))}</p>
       </div>
       <div class="cert-layout">
         <section class="card pad">
@@ -147,7 +147,7 @@ export function mountCertificate(root, app) {
           </div>
           <p class="form-hint" style="margin-bottom:14px">${esc(t('입력한 내용은 이 기기에서만 처리되며 서버로 전송되지 않습니다.'))}</p>
           <div class="cert-actions">
-            <button type="button" class="btn btn-primary" id="cert-download">⬇️ ${esc(t('PNG 다운로드'))}</button>
+            <button type="button" class="btn btn-primary" id="cert-download">⬇️ ${esc(t('그림 파일로 저장'))}</button>
             <button type="button" class="btn btn-gold" id="cert-print">🖨️ ${esc(t('인쇄하기'))}</button>
           </div>
           <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
@@ -157,7 +157,7 @@ export function mountCertificate(root, app) {
         </section>
         <section>
           <div class="cert-preview-wrap"><canvas id="cert-canvas" width="1600" height="1131" aria-label="${esc(t('명예 관람 인증서 미리보기'))}"></canvas></div>
-          <p style="font-size:12px;color:var(--muted);margin-top:10px">ⓘ ${esc(t('인증서는 1600×1131 고화질 PNG로 저장됩니다. 발급번호는 다운로드할 때마다 새로 기록됩니다.'))}</p>
+          <p style="font-size:12px;color:var(--muted);margin-top:10px">ⓘ ${esc(t('인증서는 1600×1131 고화질 그림 파일로 저장됩니다. 발급번호는 저장할 때마다 새로 기록됩니다.'))}</p>
         </section>
       </div>
     </main>
@@ -184,7 +184,7 @@ export function mountCertificate(root, app) {
       if (!blob) { toast(t('이미지 저장에 실패했어요.'), 'bad'); return; }
       const safe = state.name.trim().replace(/[\\/:*?"<>|]/g, '_').slice(0, 20) || 'guest';
       downloadBlob(blob, `독도_명예관람인증서_${safe}.png`);
-      toast(t('명예 관람 인증서 PNG를 저장했어요!'), 'ok');
+      toast(t('명예 관람 인증서를 그림 파일로 저장했어요!'), 'ok');
     }, 'image/png');
   });
   root.querySelector('#cert-print').addEventListener('click', () => {

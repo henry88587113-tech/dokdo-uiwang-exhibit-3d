@@ -1,8 +1,8 @@
 // 3D 디지털 독도 전시관 — Three.js 박물관 홀 (중앙 LED 스크린 + 4개 전시 구역 + 자유 이동)
 // · 밝은 박물관 조명, 실사 독도 사진 패널, 클릭 확대, WASD/방향키/바닥 클릭/방향 패드/빠른 이동 칩
-import * as THREE from '../vendor/three.module.min.js?v=20261220-err1';
-import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, PHOTO } from '../data/content.js?v=20261220-err1';
-import { getUploads } from '../core/store.js?v=20261220-err1';
+import * as THREE from '../vendor/three.module.min.js?v=20261220-desk3';
+import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, PHOTO } from '../data/content.js?v=20261220-desk3';
+import { getUploads } from '../core/store.js?v=20261220-desk3';
 
 const HALL = { x: 17, z: 13, y: 9.4 };
 const FONT = '"Noto Sans CJK KR","Noto Sans KR","Malgun Gothic",system-ui,sans-serif';
@@ -319,12 +319,31 @@ export function mountHall(container, opts = {}) {
     g.fillText('＋ ' + t('클릭해서 크게 보기'), 28, H - 30);
   }
 
+  // 캔버스 전용 벡터 아이콘 (이모지 글꼴이 없는 기기에서도 깨진 글자(☒)가 나오지 않도록 직접 그립니다)
+  function drawCapIcon(g, cx, cy, sz, color) {
+    g.save(); g.fillStyle = color;
+    g.beginPath(); g.moveTo(cx, cy - sz * 0.34); g.lineTo(cx + sz * 0.64, cy); g.lineTo(cx, cy + sz * 0.34); g.lineTo(cx - sz * 0.64, cy); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(cx - sz * 0.34, cy + sz * 0.10); g.lineTo(cx - sz * 0.34, cy + sz * 0.44); g.quadraticCurveTo(cx, cy + sz * 0.68, cx + sz * 0.34, cy + sz * 0.44); g.lineTo(cx + sz * 0.34, cy + sz * 0.10); g.lineTo(cx, cy + sz * 0.30); g.closePath(); g.fill();
+    g.strokeStyle = color; g.lineWidth = Math.max(3, sz * 0.055); g.lineCap = 'round';
+    g.beginPath(); g.moveTo(cx + sz * 0.58, cy + sz * 0.02); g.lineTo(cx + sz * 0.58, cy + sz * 0.46); g.stroke();
+    g.beginPath(); g.arc(cx + sz * 0.58, cy + sz * 0.50, sz * 0.075, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+  function drawBubbleIcon(g, cx, cy, sz, color) {
+    g.save(); g.fillStyle = color;
+    roundRect(g, cx - sz * 0.56, cy - sz * 0.42, sz * 1.12, sz * 0.72, sz * 0.2); g.fill();
+    g.beginPath(); g.moveTo(cx - sz * 0.24, cy + sz * 0.26); g.lineTo(cx - sz * 0.34, cy + sz * 0.56); g.lineTo(cx + sz * 0.04, cy + sz * 0.30); g.closePath(); g.fill();
+    g.fillStyle = '#0f4a78';
+    [-0.26, 0, 0.26].forEach((dx) => { g.beginPath(); g.arc(cx + sz * dx, cy - sz * 0.06, sz * 0.07, 0, Math.PI * 2); g.fill(); });
+    g.restore();
+  }
+
   function drawCertPanel(rec) {
     const { ctx: g, pxW: W, pxH: H } = rec;
     const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#3c2a63'); bg.addColorStop(1, '#1a1440'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     g.strokeStyle = 'rgba(240,210,122,.6)'; g.lineWidth = 6; g.strokeRect(18, 18, W - 36, H - 36);
     g.strokeStyle = 'rgba(240,210,122,.28)'; g.lineWidth = 2; g.strokeRect(30, 30, W - 60, H - 60);
-    g.textAlign = 'center'; g.fillStyle = '#f0d27a'; g.font = `900 ${Math.round(W * 0.11)}px ${SERIF}`; g.fillText('🎓', W / 2, H * 0.30);
+    g.textAlign = 'center'; drawCapIcon(g, W / 2, H * 0.235, W * 0.26, '#f0d27a');
     g.fillStyle = '#ffffff'; g.font = `900 ${Math.round(W * 0.085)}px ${SERIF}`;
     const lines = wrapLines(g, L(ZONE_MAP.cert.title), W - 90, 3);
     let y = H * 0.44; g.textAlign = 'center';
@@ -338,7 +357,7 @@ export function mountHall(container, opts = {}) {
     const { ctx: g, pxW: W, pxH: H } = rec;
     const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0f4a78'); bg.addColorStop(1, '#0a2440'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     g.strokeStyle = 'rgba(240,210,122,.6)'; g.lineWidth = 6; g.strokeRect(18, 18, W - 36, H - 36);
-    g.textAlign = 'center'; g.fillStyle = '#f0d27a'; g.font = `900 ${Math.round(W * 0.11)}px ${SERIF}`; g.fillText('💬', W / 2, H * 0.30);
+    g.textAlign = 'center'; drawBubbleIcon(g, W / 2, H * 0.235, W * 0.24, '#f0d27a');
     g.fillStyle = '#ffffff'; g.font = `900 ${Math.round(W * 0.085)}px ${SERIF}`;
     const lines = wrapLines(g, t('독도 응원 방명록'), W - 90, 2);
     let y = H * 0.45; for (const ln of lines) { g.fillText(ln, W / 2, y); y += Math.round(W * 0.1); }
@@ -352,7 +371,7 @@ export function mountHall(container, opts = {}) {
     const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#fdfbf5'); bg.addColorStop(1, '#eef3f9'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     g.fillStyle = '#0b2a4a'; g.fillRect(0, 0, W, Math.round(H * 0.14));
     g.fillStyle = '#f0d27a'; g.font = `900 ${Math.round(W * 0.06)}px ${SERIF}`; g.textAlign = 'left'; g.textBaseline = 'middle';
-    g.fillText('💬 ' + ellipsis(g, t('방명록 라이브 보드'), W - 40), 20, Math.round(H * 0.14) / 2 + 1);
+    g.fillText(ellipsis(g, t('방명록 라이브 보드'), W - 40), 20, Math.round(H * 0.14) / 2 + 1);
     let entries = [];
     try { entries = opts.getGuestbook ? opts.getGuestbook() : []; } catch (_) {}
     entries = entries.slice(0, 5);
@@ -386,7 +405,7 @@ export function mountHall(container, opts = {}) {
     g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
     let x = 34;
     g.font = `900 ${Math.round(H * 0.48)}px ${SERIF}`;
-    const title = zone.icon + '  ' + L(zone.title);
+    const title = L(zone.title);
     g.fillText(title, x, H / 2 - 2);
     const tw = g.measureText(title).width;
     g.font = `700 ${Math.round(H * 0.24)}px ${FONT}`; g.fillStyle = 'rgba(240,210,122,.85)';
@@ -417,7 +436,7 @@ export function mountHall(container, opts = {}) {
     g.strokeStyle = '#f0d27a'; g.lineWidth = 5; roundRect(g, 6, 6, W - 12, H - 12, 28); g.stroke();
     g.fillStyle = zone.accent; roundRect(g, 20, 22, 14, H - 44, 7); g.fill();
     g.fillStyle = '#ffffff'; g.font = `900 ${Math.round(H * 0.36)}px ${SERIF}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(ellipsis(g, zone.icon + '  ' + L(zone.title), W - 80), W / 2 + 6, H / 2 + 2);
+    g.fillText(ellipsis(g, L(zone.title), W - 80), W / 2 + 6, H / 2 + 2);
   }
   function drawLedBand(rec) {
     const { ctx: g, pxW: W, pxH: H } = rec;
@@ -458,9 +477,14 @@ export function mountHall(container, opts = {}) {
     };
     g.fillStyle = '#0a2440'; g.fillRect(0, 0, W, H);
     if (v && v.id) {
-      const url = `https://i.ytimg.com/vi/${v.id}/maxresdefault.jpg`;
-      loadImage(url, true).then((img) => { if (destroyed) return; coverDraw(g, img, 0, 0, W, H); ledOverlay(); rec.tex.needsUpdate = true; })
-        .catch(() => loadImage(`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`, true).then((img) => { if (destroyed) return; coverDraw(g, img, 0, 0, W, H); ledOverlay(); rec.tex.needsUpdate = true; }).catch(() => fallback()));
+      const id = encodeURIComponent(v.id);
+      const drawThumb = (img) => { if (destroyed) return; coverDraw(g, img, 0, 0, W, H); ledOverlay(); rec.tex.needsUpdate = true; };
+      const tryQuality = (i) => {
+        if (i >= 3) { fallback(); return; }
+        const q = ['maxresdefault', 'sddefault', 'hqdefault'][i];
+        loadImage(`https://i.ytimg.com/vi/${id}/${q}.jpg`, true).then(drawThumb).catch(() => tryQuality(i + 1));
+      };
+      tryQuality(0);
       ledOverlay(); rec.tex.needsUpdate = true;
     } else { fallback(); }
   }

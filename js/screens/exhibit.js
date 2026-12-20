@@ -1,17 +1,102 @@
-// 3D 디지털 독도 전시관 — 3D 전시관 화면 (#/exhibit)
-import { t, L, getLang } from '../core/i18n.js?v=20261220-err1';
-import { esc, isModalOpen, toast, openModal, closeModal } from '../core/ui.js?v=20261220-err1';
-import { ZONES, ZONE_MAP, EXHIBIT_TITLE, ORG_NAME } from '../data/content.js?v=20261220-err1';
-import { getYoutube, getUploads, listGuestbook } from '../core/store.js?v=20261220-err1';
-import { headerHtml, bindCommon, openCinemaModal, openItemModal } from './common.js?v=20261220-err1';
-import { mountHall } from '../three/hall3d.js?v=20261220-err1';
+// 3D 디지털 독도 전시관 — 3D 전시관 화면 (#/exhibit) · 2D 전시관(#/exhibit?view=2d) · WebGL 안전 화면
+import { t, L, getLang } from '../core/i18n.js?v=20261220-desk3';
+import { esc, isModalOpen, toast, openModal, closeModal } from '../core/ui.js?v=20261220-desk3';
+import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, EXHIBIT_TITLE, ORG_NAME, PHOTO } from '../data/content.js?v=20261220-desk3';
+import { getYoutube, getUploads, listGuestbook } from '../core/store.js?v=20261220-desk3';
+import { headerHtml, footerHtml, bindCommon, openCinemaModal, openItemModal } from './common.js?v=20261220-desk3';
+import { mountHall } from '../three/hall3d.js?v=20261220-desk3';
+import { isWebGLError, reportWebGLError, webglFallbackHtml, bindWebGLFallback } from '../core/webgl-fallback.js?v=20261220-desk3';
 
 const ZONE_LABEL = {
   hall: { icon: '🏛️', key: 'hall' },
 };
 
+// 3D 없이 보는 2D 목록 — 모든 해설 패널을 카드로 보여 주고, 누르면 기존 확대 해설 카드가 열립니다.
+function zoneItems(zoneId) {
+  if (zoneId === 'history') return HISTORY;
+  if (zoneId === 'eco') return ECOLOGY;
+  if (zoneId === 'uiwang') return UIWANG;
+  return [];
+}
+
+function mountExhibit2D(root) {
+  const uploads = getUploads();
+  const sections = ZONES.map((z) => {
+    const items = zoneItems(z.id);
+    if (!items.length) {
+      return `<section class="g2d-sec">
+        <h2><span class="g2d-emoji">${esc(z.icon || '')}</span> ${esc(L(z.title))}</h2>
+        <p class="g2d-desc">${esc(L(z.desc))}</p>
+        <div class="g2d-grid g2d-grid-cta">
+          <a class="g2d-card g2d-cta" href="#/certificate"><b>🎓 ${esc(t('명예 관람 인증서'))}</b><span>${esc(L(ZONE_MAP.cert.desc))}</span></a>
+          <a class="g2d-card g2d-cta" href="#/guestbook"><b>💬 ${esc(t('방명록'))}</b><span>${esc(t('독도에 대한 응원 한마디를 남겨 주세요'))}</span></a>
+        </div>
+      </section>`;
+    }
+    const cards = items.map((item) => {
+      const up = item.slot ? uploads[item.slot] : null;
+      const img = up || item.img || null;
+      const badge = z.id === 'history' ? item.era : z.id === 'uiwang' ? item.year : (item.tag ? L(item.tag) : '');
+      const thumb = img
+        ? `<img src="${esc(img)}" alt="${esc(L(item.title))}" loading="lazy">`
+        : `<span class="g2d-ph"><i>${esc(item.icon || '🏛')}</i>${esc(item.num || '')}</span>`;
+      return `<button type="button" class="g2d-card" data-zone="${esc(z.id)}" data-item="${esc(item.id)}">
+        <span class="g2d-thumb">${thumb}</span>
+        <span class="g2d-body">
+          <span class="g2d-badge">${esc(badge || '')}</span>
+          <b>${esc(L(item.title))}</b>
+        </span>
+      </button>`;
+    }).join('');
+    return `<section class="g2d-sec">
+      <h2><span class="g2d-emoji">${esc(z.icon || '')}</span> ${esc(L(z.title))}</h2>
+      <p class="g2d-desc">${esc(L(z.desc))}</p>
+      <div class="g2d-grid">${cards}</div>
+    </section>`;
+  }).join('');
+
+  root.innerHTML = `
+    ${headerHtml('exhibit')}
+    <main class="page notranslate" translate="no">
+      <div class="page-head">
+        <div class="ph-kicker">2D GALLERY</div>
+        <h1>📝 ${esc(t('2D 전시관'))}</h1>
+        <p>${esc(t('3D가 안 되는 기기에서도 이렇게 2D 목록으로 모든 해설을 그대로 볼 수 있어요.'))}</p>
+        <p style="font-size:12.5px;color:var(--ocean);font-weight:800">● ${esc(t('지금은 2D 전시관으로 보고 있어요'))}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <a class="btn btn-primary btn-sm" href="#/exhibit">🏛️ ${esc(t('3D 전시관으로 돌아가기'))}</a>
+          <a class="btn btn-ghost btn-sm" href="#/">🏠 ${esc(t('홈으로 돌아가기'))}</a>
+        </div>
+      </div>
+      ${sections}
+    </main>
+    ${footerHtml()}`;
+  bindCommon(root);
+  root.querySelectorAll('.g2d-card[data-item]').forEach((b) => b.addEventListener('click', () => {
+    const zoneId = b.dataset.zone;
+    const item = zoneItems(zoneId).find((x) => x.id === b.dataset.item);
+    if (item) openItemModal(item, zoneId);
+  }));
+  window.__exhibit2D = { mode: '2d', zones: ZONES.map((z) => ({ id: z.id, items: zoneItems(z.id).length })) };
+  return () => { window.__exhibit2D = null; };
+}
+
+function mountExhibitFallback(root) {
+  root.innerHTML = `
+    ${headerHtml('exhibit')}
+    ${webglFallbackHtml(t, esc)}
+    ${footerHtml()}`;
+  bindCommon(root);
+  bindWebGLFallback(root);
+  window.__exhibitReady = false;
+  window.__exhibitFallback = true;
+  return () => { window.__exhibitFallback = false; };
+}
+
 export function mountExhibit(root, app) {
   const query = app && app.getQuery ? app.getQuery() : {};
+  if (query.view === '2d') return mountExhibit2D(root);
+
   root.innerHTML = `
     ${headerHtml('exhibit')}
     <div class="exhibit-page notranslate" translate="no">
@@ -19,7 +104,7 @@ export function mountExhibit(root, app) {
       <div class="hall-loading" id="hall-loading"><div><div class="hl-ring"></div>${esc(t('3D 전시관을 준비하고 있어요…'))}</div></div>
       <div class="hud">
         <div class="hud-zone" id="hud-zone"><span class="hz-emoji">🏛️</span><span class="hz-name">${esc(t('메인 홀'))}</span></div>
-        <div class="hud-hint"><span class="hh-desk">🖱️ ${esc(t('드래그: 시점 회전 · 바닥 클릭: 이동 · WASD/방향키: 걷기 · 패널 클릭: 확대'))}</span><span class="hh-mob">👆 ${esc(t('드래그: 시점 회전 · 탭: 패널 보기'))}</span></div>
+        <div class="hud-hint"><span class="hh-desk">🖱️ ${esc(t('드래그: 시점 회전 · 바닥 클릭: 이동 · 방향키: 걷기 · 패널 클릭: 확대'))}</span><span class="hh-mob">👆 ${esc(t('드래그: 시점 회전 · 탭: 패널 보기'))}</span></div>
         <div class="hud-side">
           <button type="button" class="hud-btn red" id="hud-screen">▶ ${esc(t('영상 재생'))}</button>
           <button type="button" class="hud-btn" id="hud-cert">🎓 ${esc(t('인증서'))}</button>
@@ -67,30 +152,40 @@ export function mountExhibit(root, app) {
     toastTimer = setTimeout(() => zoneToast.classList.remove('show'), 3600);
   }
 
-  const hall = mountHall(container, {
-    t, L,
-    getLang,
-    getVideo: () => getYoutube(),
-    getUploads: () => getUploads(),
-    getGuestbook: () => listGuestbook(),
-    getOrgName: () => L(ORG_NAME),
-    isBlocked: () => isModalOpen(),
-    onReady: () => { loading?.remove(); window.__exhibitReady = true; },
-    onZoneChange: (zoneId) => { updateZoneChip(zoneId); showZoneToast(zoneId); },
-    onHover: (u) => {
-      if (!u) { hudHover.classList.remove('show'); return; }
-      let txt = '';
-      if (u.type === 'item') txt = '🔍 ' + L(u.item.title) + ' — ' + t('클릭해서 크게 보기');
-      else if (u.type === 'screen') txt = '📺 ' + t('대형 LED 스크린') + ' — ' + t('클릭해서 영상 재생');
-      else if (u.type === 'cert') txt = '🎓 ' + L(ZONE_MAP.cert.title) + ' — ' + t('클릭해서 인증서 만들기');
-      else if (u.type === 'guestbook' || u.type === 'board') txt = '💬 ' + t('방명록') + ' — ' + t('클릭해서 방명록 보기');
-      if (!txt) { hudHover.classList.remove('show'); return; }
-      hudHover.textContent = txt; hudHover.classList.add('show');
-    },
-    onOpenItem: (item, zoneId) => { hudHover.classList.remove('show'); openItemModal(item, zoneId); },
-    onOpenScreen: () => { hudHover.classList.remove('show'); openCinemaModal(getYoutube()); },
-    onGo: (hash) => { location.hash = hash; },
-  });
+  // ---------- 3D 홀 만들기 — WebGL을 열지 못하면 친절한 안전 화면 + 2D 전시관 우회 ----------
+  let hall;
+  try {
+    hall = mountHall(container, {
+      t, L,
+      getLang,
+      getVideo: () => getYoutube(),
+      getUploads: () => getUploads(),
+      getGuestbook: () => listGuestbook(),
+      getOrgName: () => L(ORG_NAME),
+      isBlocked: () => isModalOpen(),
+      onReady: () => { loading?.remove(); window.__exhibitReady = true; },
+      onZoneChange: (zoneId) => { updateZoneChip(zoneId); showZoneToast(zoneId); },
+      onHover: (u) => {
+        if (!u) { hudHover.classList.remove('show'); return; }
+        let txt = '';
+        if (u.type === 'item') txt = '🔍 ' + L(u.item.title) + ' — ' + t('클릭해서 크게 보기');
+        else if (u.type === 'screen') txt = '📺 ' + t('대형 LED 스크린') + ' — ' + t('클릭해서 영상 재생');
+        else if (u.type === 'cert') txt = '🎓 ' + L(ZONE_MAP.cert.title) + ' — ' + t('클릭해서 인증서 만들기');
+        else if (u.type === 'guestbook' || u.type === 'board') txt = '💬 ' + t('방명록') + ' — ' + t('클릭해서 방명록 보기');
+        if (!txt) { hudHover.classList.remove('show'); return; }
+        hudHover.textContent = txt; hudHover.classList.add('show');
+      },
+      onOpenItem: (item, zoneId) => { hudHover.classList.remove('show'); openItemModal(item, zoneId); },
+      onOpenScreen: () => { hudHover.classList.remove('show'); openCinemaModal(getYoutube()); },
+      onGo: (hash) => { location.hash = hash; },
+    });
+  } catch (err) {
+    console.warn('[exhibit 3D]', err && err.message);
+    reportWebGLError(err);
+    clearTimeout(toastTimer);
+    try { closeModal(); } catch (_) {}
+    return mountExhibitFallback(root);
+  }
 
   // HUD wiring
   root.querySelector('#hud-screen')?.addEventListener('click', () => openCinemaModal(getYoutube()));

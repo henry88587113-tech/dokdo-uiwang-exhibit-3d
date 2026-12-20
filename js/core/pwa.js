@@ -1,6 +1,6 @@
 // 3D 디지털 독도 전시관 — PWA 앱 설치 (📲 앱 설치 버튼 · beforeinstallprompt · iOS/미지원 브라우저 3단계 안내 모달)
-import { openModal, closeModal } from './ui.js?v=20261220-err1';
-import { t } from './i18n.js?v=20261220-err1';
+import { openModal, closeModal } from './ui.js?v=20261220-desk3';
+import { t } from './i18n.js?v=20261220-desk3';
 
 let deferredPrompt = null;
 let installed = false;

@@ -1,8 +1,9 @@
 // 3D 디지털 독도 전시관 — 공통 헤더 · 모달(시네마 유튜브 · 패널 확대 · 사용법 · 출처)
-import { openModal, closeModal, esc } from '../core/ui.js?v=20261220-err1';
-import { t, L, getLang, langSwitchHtml } from '../core/i18n.js?v=20261220-err1';
-import { SOURCES, SOURCE_MAP, ZONE_MAP } from '../data/content.js?v=20261220-err1';
-import { getYoutube, getUploads } from '../core/store.js?v=20261220-err1';
+import { openModal, closeModal, esc } from '../core/ui.js?v=20261220-desk3';
+import { t, L, getLang, langSwitchHtml } from '../core/i18n.js?v=20261220-desk3';
+import { SOURCES, SOURCE_MAP, ZONE_MAP, PHOTO } from '../data/content.js?v=20261220-desk3';
+import { getYoutube, getUploads } from '../core/store.js?v=20261220-desk3';
+import { ytThumbSrc, mountYtThumbs } from '../core/ytthumb.js?v=20261220-desk3';
 
 export const HUB_URL = 'https://henry88587113-tech.github.io/playon-3d/#/';
 
@@ -58,7 +59,7 @@ export function openCinemaModal(video) {
       <button type="button" class="ch-x" data-cinema-close>✕ ${esc(t('닫기'))}</button>
     </div>
     <div class="cinema-player">
-      <div class="cinema-poster" style="background-image:url('https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/hqdefault.jpg')"><span class="cp-play" aria-hidden="true"></span><span class="cp-tag">▶ YouTube · ${esc(title)}</span></div>
+      <div class="cinema-poster"><img class="cinema-poster-img" src="${ytThumbSrc(v.id)}" data-yt-id="${esc(v.id)}" data-yt-fallback="${PHOTO.sunset}" alt="${esc(title)}"><span class="cp-play" aria-hidden="true"></span><span class="cp-tag">▶ YouTube · ${esc(title)}</span></div>
       <iframe id="youtube-cinema-iframe" src="${src}" title="${esc(title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
     </div>
     <div class="cinema-foot">
@@ -66,6 +67,7 @@ export function openCinemaModal(video) {
       <span><a href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener noreferrer">YouTube${esc(t('에서 크게 보기'))} ↗</a></span>
     </div>`;
   const modal = openModal(html, { cls: 'modal-cinema modal-wide' });
+  mountYtThumbs(modal, PHOTO.sunset);
   modal.querySelector('[data-cinema-close]')?.addEventListener('click', closeModal);
   return modal;
 }
@@ -120,12 +122,12 @@ export function openGuideModal() {
     <div class="guide-steps">
       <div class="guide-step"><span class="gs-no">1</span><div><b>${esc(t('전시관 입장'))}</b><p>${esc(t('상단 [3D 전시관]을 누르면 중앙 대형 LED 스크린이 있는 메인 홀에 도착합니다.'))}</p></div></div>
       <div class="guide-step"><span class="gs-no">2</span><div><b>${esc(t('자유롭게 이동'))}</b><p>${esc(t('키보드로 걷고, 바닥을 클릭하면 그곳으로 걸어갑니다. 아래 빠른 이동 칩으로 4개 구역을 바로 찾아갈 수 있어요.'))}</p>
-        <div class="guide-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></div>
+        <div class="guide-keys"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></div>
         <p>${esc(t('휴대폰에서는 왼쪽 아래 방향 패드로 이동합니다.'))}</p></div></div>
-      <div class="guide-step"><span class="gs-no">3</span><div><b>${esc(t('중앙 LED 스크린 영상'))}</b><p>${esc(t('메인 홀 중앙의 큰 스크린을 클릭(또는 [▶ 영상 재생])하면 16:9 유튜브 시네마 모달이 열립니다. 관리자는 URL 한 줄로 영상을 바꿀 수 있어요.'))}</p></div></div>
+      <div class="guide-step"><span class="gs-no">3</span><div><b>${esc(t('중앙 LED 스크린 영상'))}</b><p>${esc(t('메인 홀 중앙의 큰 스크린을 클릭(또는 [▶ 영상 재생])하면 16:9 영상 보기 창이 열립니다. 관리자는 URL 한 줄로 영상을 바꿀 수 있어요.'))}</p></div></div>
       <div class="guide-step"><span class="gs-no">4</span><div><b>${esc(t('4개 전시 구역 관람'))}</b><p>${esc(t('📜 독도 역사관 · 🌊 생태·지리관 · 🤝 의왕지회 활동 갤러리 · 🎓 명예 관람 인증서 & 방명록. 벽면 패널을 클릭하면 고화질 확대 해설 카드가 열립니다.'))}</p></div></div>
-      <div class="guide-step"><span class="gs-no">5</span><div><b>${esc(t('인증서 발급 · 방명록'))}</b><p>${esc(t('이름과 소속을 넣어 [명예 관람 인증서]를 PNG로 저장·인쇄하고, 방명록에 독도 응원 한마디를 남겨 보세요.'))}</p></div></div>
-      <div class="guide-step"><span class="gs-no">6</span><div><b>${esc(t('앱 설치 · 언어 변경'))}</b><p>${esc(t('오른쪽 위 [📲 앱 설치]로 홈 화면에 추가할 수 있고, KO·EN·JA·ZH·VI·ID·ES 7개국어로 바로 바꿔 볼 수 있습니다.'))}</p></div></div>
+      <div class="guide-step"><span class="gs-no">5</span><div><b>${esc(t('인증서 발급 · 방명록'))}</b><p>${esc(t('이름과 소속을 넣어 [명예 관람 인증서]를 그림 파일로 저장하거나 인쇄하고, 방명록에 독도 응원 한마디를 남겨 보세요.'))}</p></div></div>
+      <div class="guide-step"><span class="gs-no">6</span><div><b>${esc(t('앱 설치 · 언어 변경'))}</b><p>${esc(t('오른쪽 위 [📲 앱 설치]로 홈 화면에 추가할 수 있고, [🌐 한국어 ▾] 언어 선택에서 7개국어로 바로 바꿔 볼 수 있습니다.'))}</p></div></div>
     </div>
     <div class="guide-actions">
       <a class="btn btn-primary" href="#/exhibit" data-close>🏛️ ${esc(t('3D 전시관 입장하기'))}</a>
