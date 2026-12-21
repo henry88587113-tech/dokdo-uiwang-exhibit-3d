@@ -1,6 +1,6 @@
 // 3D 디지털 독도 전시관 — 말로 움직이기 명령 파서 (연속 행동 체인 · 공통 action-queue.js 공유)
 // 예: "일어나서 역사관 정면 봐" · "벤치에 앉아" · "메인 스크린 봐" · "의왕지회로 걸어가서 인사해"
-import { splitChain } from '../core/action-queue.js?v=20261221-ctrl1';
+import { splitChain } from '../core/action-queue.js?v=20261221-ctrl2';
 
 // 연속 명령 칩 (표시 글자는 t(한국어) 로 번역)
 export const VCHAIN_CHIPS = [

@@ -1,8 +1,8 @@
 // 3D 디지털 독도 전시관 — Three.js 박물관 홀 (중앙 LED 스크린 + 4개 전시 구역 + 자유 이동)
 // · 밝은 박물관 조명, 실사 독도 사진 패널, 클릭 확대, WASD/방향키/바닥 클릭/방향 패드/빠른 이동 칩
-import * as THREE from '../vendor/three.module.min.js?v=20261221-ctrl1';
-import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, PHOTO } from '../data/content.js?v=20261221-ctrl1';
-import { getUploads } from '../core/store.js?v=20261221-ctrl1';
+import * as THREE from '../vendor/three.module.min.js?v=20261221-ctrl2';
+import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, PHOTO } from '../data/content.js?v=20261221-ctrl2';
+import { getUploads } from '../core/store.js?v=20261221-ctrl2';
 
 const HALL = { x: 17, z: 13, y: 9.4 };
 const FONT = '"Noto Sans CJK KR","Noto Sans KR","Malgun Gothic",system-ui,sans-serif';
@@ -83,7 +83,7 @@ export function mountHall(container, opts = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.setSize(container.clientWidth || 960, container.clientHeight || 560, false);
-  renderer.domElement.setAttribute('aria-label', '3D 독도 전시관');
+  renderer.domElement.setAttribute('aria-label', document.documentElement.lang === 'ko' ? '3D 독도 전시관' : '3D Dokdo Exhibition Hall');
   renderer.domElement.tabIndex = 0;
   container.appendChild(renderer.domElement);
 
