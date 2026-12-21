@@ -1,6 +1,6 @@
 // 3D 디지털 독도 전시관 — 엑셀(.xlsx) 내보내기 (SheetJS · js/vendor/xlsx.full.min.js)
-import { exportData } from './store.js?v=20261220-polish1';
-import { downloadBlob } from './ui.js?v=20261220-polish1';
+import { exportData } from './store.js?v=20261221-ctrl1';
+import { downloadBlob } from './ui.js?v=20261221-ctrl1';
 
 export function buildWorkbook() {
   const XLSX = window.XLSX;

@@ -1,7 +1,7 @@
 // 3D 디지털 독도 전시관 — 0원 자체 다국어(i18n) 엔진 (KO · EN · JA · ZH · VI · ID · ES)
 // · 브라우저 자동번역(notranslate)은 잠가 두고, 우리 사전으로만 번역합니다.
 // · 화면은 t('한국어 원문') / localize({ko,en,...}) 로 그려지고, 언어를 바꾸면 현재 화면을 다시 그립니다.
-import { DICT } from '../data/i18n-dict.js?v=20261220-polish1';
+import { DICT } from '../data/i18n-dict.js?v=20261221-ctrl1';
 
 export const LANGS = [
   { code: 'ko', label: 'KO', name: '한국어', htmlLang: 'ko' },

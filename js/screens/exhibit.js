@@ -1,14 +1,14 @@
 // 3D 디지털 독도 전시관 — 3D 전시관 화면 (#/exhibit) · 2D 전시관(#/exhibit?view=2d) · WebGL 안전 화면
-import { t, L, getLang } from '../core/i18n.js?v=20261220-polish1';
-import { esc, isModalOpen, toast, openModal, closeModal, ICON_RESET } from '../core/ui.js?v=20261220-polish1';
-import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, EXHIBIT_TITLE, ORG_NAME, PHOTO } from '../data/content.js?v=20261220-polish1';
-import { getYoutube, getUploads, listGuestbook } from '../core/store.js?v=20261220-polish1';
-import { headerHtml, footerHtml, bindCommon, openCinemaModal, openItemModal } from './common.js?v=20261220-polish1';
-import { mountHall } from '../three/hall3d.js?v=20261220-polish1';
-import { createActionQueue } from '../core/action-queue.js?v=20261220-polish1';
-import { mountModeToggle } from '../core/control-mode.js?v=20261220-polish1';
-import { parseVCommands, VCHAIN_CHIPS } from '../data/vmove-commands.js?v=20261220-polish1';
-import { isWebGLError, reportWebGLError, webglFallbackHtml, bindWebGLFallback } from '../core/webgl-fallback.js?v=20261220-polish1';
+import { t, L, getLang } from '../core/i18n.js?v=20261221-ctrl1';
+import { esc, isModalOpen, toast, openModal, closeModal, ICON_RESET } from '../core/ui.js?v=20261221-ctrl1';
+import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, EXHIBIT_TITLE, ORG_NAME, PHOTO } from '../data/content.js?v=20261221-ctrl1';
+import { getYoutube, getUploads, listGuestbook } from '../core/store.js?v=20261221-ctrl1';
+import { headerHtml, footerHtml, bindCommon, openCinemaModal, openItemModal } from './common.js?v=20261221-ctrl1';
+import { mountHall } from '../three/hall3d.js?v=20261221-ctrl1';
+import { createActionQueue } from '../core/action-queue.js?v=20261221-ctrl1';
+import { mountModeToggle } from '../core/control-mode.js?v=20261221-ctrl1';
+import { parseVCommands, VCHAIN_CHIPS } from '../data/vmove-commands.js?v=20261221-ctrl1';
+import { isWebGLError, reportWebGLError, webglFallbackHtml, bindWebGLFallback } from '../core/webgl-fallback.js?v=20261221-ctrl1';
 
 const ZONE_LABEL = {
   hall: { icon: '🏛️', key: 'hall' },

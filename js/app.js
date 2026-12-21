@@ -1,14 +1,14 @@
 // 3D 디지털 독도 전시관 — 앱 라우터 (#/ , #/exhibit, #/video, #/guestbook, #/certificate, #/admin)
-import { mountHome } from './screens/home.js?v=20261220-polish1';
-import { mountExhibit } from './screens/exhibit.js?v=20261220-polish1';
-import { mountVideo } from './screens/video.js?v=20261220-polish1';
-import { mountGuestbook } from './screens/guestbook.js?v=20261220-polish1';
-import { mountCertificate } from './screens/certificate.js?v=20261220-polish1';
-import { mountAdmin } from './screens/admin.js?v=20261220-polish1';
-import { closeModal } from './core/ui.js?v=20261220-polish1';
-import { initI18n, mountLangSwitch, t, L, getLang, setLang, onLangChange } from './core/i18n.js?v=20261220-polish1';
-import { initPwa, mountInstallButtons } from './core/pwa.js?v=20261220-polish1';
-import * as store from './core/store.js?v=20261220-polish1';
+import { mountHome } from './screens/home.js?v=20261221-ctrl1';
+import { mountExhibit } from './screens/exhibit.js?v=20261221-ctrl1';
+import { mountVideo } from './screens/video.js?v=20261221-ctrl1';
+import { mountGuestbook } from './screens/guestbook.js?v=20261221-ctrl1';
+import { mountCertificate } from './screens/certificate.js?v=20261221-ctrl1';
+import { mountAdmin } from './screens/admin.js?v=20261221-ctrl1';
+import { closeModal } from './core/ui.js?v=20261221-ctrl1';
+import { initI18n, mountLangSwitch, t, L, getLang, setLang, onLangChange } from './core/i18n.js?v=20261221-ctrl1';
+import { initPwa, mountInstallButtons } from './core/pwa.js?v=20261221-ctrl1';
+import * as store from './core/store.js?v=20261221-ctrl1';
 
 const root = document.getElementById('app');
 let cleanup = null;
