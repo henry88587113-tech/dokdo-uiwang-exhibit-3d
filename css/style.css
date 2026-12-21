@@ -559,3 +559,12 @@ body.vmode-key .hud-dpad { filter: drop-shadow(0 0 6px rgba(255,207,90,.55)); }
   .zone-toast { top: 122px !important; }
   body.vmode-voice .hud-hover { bottom: 104px !important; }
 }
+
+/* 📱 20261221-landscape1: 가로 태블릿/폰(짧은 높이, 예: 915×412)에서도 하단 말로 명령 바·HUD가 화면 안에 꼭 맞게 */
+@media (orientation: landscape) and (max-height: 640px) {
+  .exhibit-page { min-height: 0; height: calc(100dvh - var(--header-h)); }
+  .vcmd-dock { bottom: 8px; }
+  .hud-side { top: 8px; }
+  .hud-zone { top: 8px; }
+  .zone-toast { top: 60px; }
+}
