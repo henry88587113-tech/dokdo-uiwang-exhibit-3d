@@ -1,9 +1,9 @@
 // 3D 디지털 독도 전시관 — 명예 관람 인증서 (#/certificate)
-import { t, L, getLang } from '../core/i18n.js?v=20261221-ctrl2';
-import { esc, toast, downloadBlob } from '../core/ui.js?v=20261221-ctrl2';
-import { recordCertificate } from '../core/store.js?v=20261221-ctrl2';
-import { PHOTO, EXHIBIT_TITLE, ORG_NAME } from '../data/content.js?v=20261221-ctrl2';
-import { headerHtml, footerHtml, bindCommon } from './common.js?v=20261221-ctrl2';
+import { t, L, getLang } from '../core/i18n.js?v=20261221-muse1';
+import { esc, toast, downloadBlob } from '../core/ui.js?v=20261221-muse1';
+import { recordCertificate, getVisitedZones, VISIT_ZONE_IDS } from '../core/store.js?v=20261221-muse1';
+import { PHOTO, EXHIBIT_TITLE, ORG_NAME, ZONE_MAP } from '../data/content.js?v=20261221-muse1';
+import { headerHtml, footerHtml, bindCommon } from './common.js?v=20261221-muse1';
 
 const FONT = '"Noto Sans CJK KR","Noto Sans KR","Malgun Gothic",sans-serif';
 const SERIF = '"Noto Serif CJK KR","Noto Serif KR",Georgia,serif';
@@ -121,6 +121,25 @@ export function mountCertificate(root, app) {
     ? `${today.getFullYear()}년 ${today.getMonth() + 1}월 ${today.getDate()}일`
     : today.toLocaleDateString({ ko: 'ko-KR', en: 'en-US', ja: 'ja-JP', zh: 'zh-CN', vi: 'vi-VN', id: 'id-ID', es: 'es-ES' }[lang] || 'en-US', { year: 'numeric', month: 'long', day: 'numeric' });
   const state = { name: '', org: '', dateStr, certNo: 'DOKDO-' + today.getFullYear() + '-1001' };
+  // 인증서는 4개 구역을 실제로 둘러본 뒤에만 발급됩니다 (관람 완료 조건).
+  const visited = getVisitedZones();
+  const allDone = VISIT_ZONE_IDS.every((id) => visited.includes(id));
+  const zoneRows = VISIT_ZONE_IDS.map((id) => {
+    const z = ZONE_MAP[id];
+    const done = visited.includes(id);
+    const label = z ? L(z.title) : id;
+    const href = '#/exhibit?zone=' + encodeURIComponent(id);
+    return `<a class="cert-zone-row ${done ? 'done' : ''}" href="${href}" data-cert-zone="${id}">
+      <span class="czr-mark">${done ? '✅' : '⬜'}</span>
+      <span class="czr-name">${esc(z ? (z.icon || '') : '')} ${esc(label)}</span>
+      <span class="czr-state">${esc(done ? t('관람 완료') : t('관람하러 가기'))} ›</span>
+    </a>`;
+  }).join('');
+  const checkHtml = `<div class="cert-check ${allDone ? 'ok' : ''}" id="cert-check" role="status" aria-live="polite">
+            <div class="cc-head"><b>🎟️ ${esc(t('인증서 발급 조건'))}</b><span class="cc-count">${esc(t('관람 {done}/4').replace('{done}', String(visited.length)))}</span></div>
+            <p class="cc-msg">${esc(allDone ? t('관람 완료! 이제 인증서를 발급할 수 있어요.') : t('4개 구역을 모두 관람하면 인증서를 발급할 수 있어요. 아직 못 본 구역을 먼저 둘러보세요!'))}</p>
+            <div class="cc-list">${zoneRows}</div>
+          </div>`;
 
   root.innerHTML = `
     ${headerHtml('certificate')}
@@ -132,7 +151,8 @@ export function mountCertificate(root, app) {
       </div>
       <div class="cert-layout">
         <section class="card pad">
-          <h2 style="font-family:var(--serif);font-size:19px;color:var(--navy);margin-bottom:12px">✍️ ${esc(t('인증서 정보 입력'))}</h2>
+          ${checkHtml}
+          <h2 style="font-family:var(--serif);font-size:19px;color:var(--navy);margin:14px 0 12px">✍️ ${esc(t('인증서 정보 입력'))}</h2>
           <div class="form-field">
             <label for="cert-name">${esc(t('이름'))} <span style="color:#c0392b">*</span></label>
             <input id="cert-name" type="text" maxlength="24" placeholder="${esc(t('예: 홍길동'))}" autocomplete="name">
@@ -147,8 +167,8 @@ export function mountCertificate(root, app) {
           </div>
           <p class="form-hint" style="margin-bottom:14px">${esc(t('입력한 내용은 이 기기에서만 처리되며 서버로 전송되지 않습니다.'))}</p>
           <div class="cert-actions">
-            <button type="button" class="btn btn-primary" id="cert-download">⬇️ ${esc(t('그림 파일로 저장'))}</button>
-            <button type="button" class="btn btn-gold" id="cert-print">🖨️ ${esc(t('인쇄하기'))}</button>
+            <button type="button" class="btn btn-primary ${allDone ? '' : 'locked'}" id="cert-download">⬇️ ${esc(t('그림 파일로 저장'))}</button>
+            <button type="button" class="btn btn-gold ${allDone ? '' : 'locked'}" id="cert-print">🖨️ ${esc(t('인쇄하기'))}</button>
           </div>
           <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
             <a class="btn btn-ghost btn-sm" href="#/guestbook">💬 ${esc(t('방명록 남기기'))}</a>
@@ -172,7 +192,21 @@ export function mountCertificate(root, app) {
   const bind = (id, key) => root.querySelector(id).addEventListener('input', (e) => { state[key] = e.target.value; redraw(); });
   bind('#cert-name', 'name'); bind('#cert-org', 'org'); bind('#cert-date', 'dateStr');
 
+  // 4개 구역 관람 전에는 발급하지 않고, 어느 구역이 남았는지 안내합니다.
+  function requireVisited() {
+    const v = getVisitedZones();
+    if (VISIT_ZONE_IDS.every((id) => v.includes(id))) return true;
+    const box = root.querySelector('#cert-check');
+    if (box) {
+      box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
+      try { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
+    }
+    toast(t('아직 관람하지 않은 구역이 있어요! (관람 {n}/4) — 4개 구역을 모두 관람한 뒤 인증서를 받을 수 있어요.').replace('{n}', String(v.length)), 'bad', 3200);
+    return false;
+  }
+
   root.querySelector('#cert-download').addEventListener('click', () => {
+    if (!requireVisited()) return;
     if (!state.name.trim()) {
       root.querySelector('#cert-name').focus();
       toast(t('이름을 입력해 주세요.'), 'bad');
@@ -188,6 +222,7 @@ export function mountCertificate(root, app) {
     }, 'image/png');
   });
   root.querySelector('#cert-print').addEventListener('click', () => {
+    if (!requireVisited()) return;
     if (!state.name.trim()) { root.querySelector('#cert-name').focus(); toast(t('이름을 입력해 주세요.'), 'bad'); return; }
     const rec = recordCertificate({ name: state.name.trim(), org: state.org.trim() });
     state.certNo = rec.no; redraw();

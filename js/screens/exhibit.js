@@ -1,18 +1,20 @@
 // 3D 디지털 독도 전시관 — 3D 전시관 화면 (#/exhibit) · 2D 전시관(#/exhibit?view=2d) · WebGL 안전 화면
-import { t, L, getLang } from '../core/i18n.js?v=20261221-ctrl2';
-import { esc, isModalOpen, toast, openModal, closeModal, ICON_RESET } from '../core/ui.js?v=20261221-ctrl2';
-import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, EXHIBIT_TITLE, ORG_NAME, PHOTO } from '../data/content.js?v=20261221-ctrl2';
-import { getYoutube, getUploads, listGuestbook } from '../core/store.js?v=20261221-ctrl2';
-import { headerHtml, footerHtml, bindCommon, openCinemaModal, openItemModal } from './common.js?v=20261221-ctrl2';
-import { mountHall } from '../three/hall3d.js?v=20261221-ctrl2';
-import { createActionQueue } from '../core/action-queue.js?v=20261221-ctrl2';
-import { mountModeToggle } from '../core/control-mode.js?v=20261221-ctrl2';
-import { parseVCommands, VCHAIN_CHIPS } from '../data/vmove-commands.js?v=20261221-ctrl2';
-import { isWebGLError, reportWebGLError, webglFallbackHtml, bindWebGLFallback } from '../core/webgl-fallback.js?v=20261221-ctrl2';
+import { t, L, getLang } from '../core/i18n.js?v=20261221-muse1';
+import { esc, isModalOpen, toast, openModal, closeModal, ICON_RESET } from '../core/ui.js?v=20261221-muse1';
+import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, EXHIBIT_TITLE, ORG_NAME, PHOTO } from '../data/content.js?v=20261221-muse1';
+import { getYoutube, getUploads, listGuestbook, markZoneVisited } from '../core/store.js?v=20261221-muse1';
+import { headerHtml, footerHtml, bindCommon, openCinemaModal, openItemModal } from './common.js?v=20261221-muse1';
+import { mountHall } from '../three/hall3d.js?v=20261221-muse1';
+import { createActionQueue } from '../core/action-queue.js?v=20261221-muse1';
+import { mountModeToggle } from '../core/control-mode.js?v=20261221-muse1';
+import { parseVCommands, VCHAIN_CHIPS } from '../data/vmove-commands.js?v=20261221-muse1';
+import { isWebGLError, reportWebGLError, webglFallbackHtml, bindWebGLFallback } from '../core/webgl-fallback.js?v=20261221-muse1';
 
 const ZONE_LABEL = {
   hall: { icon: '🏛️', key: 'hall' },
 };
+// 언어만 바꿔 다시 그릴 때 3D 전시관의 현재 위치·시선을 그대로 되살리기 위한 저장값
+let lastPose = null;
 
 // 3D 없이 보는 2D 목록 — 모든 해설 패널을 카드로 보여 주고, 누르면 기존 확대 해설 카드가 열립니다.
 function zoneItems(zoneId) {
@@ -80,6 +82,7 @@ function mountExhibit2D(root) {
     const item = zoneItems(zoneId).find((x) => x.id === b.dataset.item);
     if (item) openItemModal(item, zoneId);
   }));
+  root.querySelectorAll('.g2d-card.g2d-cta').forEach((a) => a.addEventListener('click', () => { markZoneVisited('cert'); }));
   window.__exhibit2D = { mode: '2d', zones: ZONES.map((z) => ({ id: z.id, items: zoneItems(z.id).length })) };
   return () => { window.__exhibit2D = null; };
 }
@@ -98,6 +101,8 @@ function mountExhibitFallback(root) {
 
 export function mountExhibit(root, app) {
   const query = app && app.getQuery ? app.getQuery() : {};
+  // 언어 변경으로 인한 재렌더인지 먼저 확인 (3D 전시관이면 직전 위치·시선을 복원)
+  const restoring = !!(app && app.consumeLangSwitch && app.consumeLangSwitch());
   if (query.view === '2d') return mountExhibit2D(root);
 
   root.innerHTML = `
@@ -181,7 +186,7 @@ export function mountExhibit(root, app) {
       getOrgName: () => L(ORG_NAME),
       isBlocked: () => isModalOpen(),
       onReady: () => { loading?.remove(); window.__exhibitReady = true; },
-      onZoneChange: (zoneId) => { updateZoneChip(zoneId); showZoneToast(zoneId); },
+      onZoneChange: (zoneId) => { if (zoneId && zoneId !== 'hall') markZoneVisited(zoneId); updateZoneChip(zoneId); showZoneToast(zoneId); },
       onHover: (u) => {
         if (!u) { hudHover.classList.remove('show'); return; }
         let txt = '';
@@ -192,7 +197,7 @@ export function mountExhibit(root, app) {
         if (!txt) { hudHover.classList.remove('show'); return; }
         hudHover.textContent = txt; hudHover.classList.add('show');
       },
-      onOpenItem: (item, zoneId) => { hudHover.classList.remove('show'); openItemModal(item, zoneId); },
+      onOpenItem: (item, zoneId) => { hudHover.classList.remove('show'); markZoneVisited(zoneId); openItemModal(item, zoneId); },
       onOpenScreen: () => { hudHover.classList.remove('show'); openCinemaModal(getYoutube()); },
       onGo: (hash) => { location.hash = hash; },
     });
@@ -409,31 +414,46 @@ export function mountExhibit(root, app) {
     hall.travelTo(z);
     if (z === 'hall') { updateZoneChip('hall'); showZoneToast('hall'); }
   }));
-  // D-pad (hold to move)
+  // D-pad (hold to move · 짧은 톡은 한 걸음 확실히)
   root.querySelectorAll('[data-dpad]').forEach((b) => {
     const dir = b.dataset.dpad;
-    const down = (e) => { e.preventDefault(); b.classList.add('down'); hall.setDpad(dir, true); try { b.setPointerCapture && b.setPointerCapture(e.pointerId); } catch (_) {} };
-    const up = (e) => { b.classList.remove('down'); hall.setDpad(dir, false); };
+    let downAt = 0;
+    const stopHold = () => { if (b.classList.contains('down')) { b.classList.remove('down'); hall.setDpad(dir, false); } };
+    const down = (e) => { e.preventDefault(); b.classList.add('down'); downAt = performance.now(); hall.setDpad(dir, true); try { b.setPointerCapture && b.setPointerCapture(e.pointerId); } catch (_) {} };
+    const up = () => {
+      if (!b.classList.contains('down')) return;
+      const held = performance.now() - downAt;
+      stopHold();
+      // 260ms 미만의 짧은 클릭·톡에도 한 걸음(1.4m)은 확실히 이동
+      if (held < 260) hall.stepDir(dir, 1.4);
+    };
     b.addEventListener('pointerdown', down);
     b.addEventListener('pointerup', up);
-    b.addEventListener('pointercancel', up);
-    b.addEventListener('pointerleave', up);
+    b.addEventListener('pointercancel', stopHold);
+    b.addEventListener('pointerleave', stopHold);
     b.addEventListener('contextmenu', (e) => e.preventDefault());
   });
 
-  // Deep link: #/exhibit?zone=history
-  if (query.zone && (ZONE_MAP[query.zone] || query.zone === 'hall')) {
+  // 언어 변경으로 다시 그려졌을 때: 직전 구역·위치·시선 그대로 복원 (입구로 돌아가지 않음)
+  if (restoring && lastPose) {
+    try { hall.setPose(lastPose); } catch (_) {}
+    updateZoneChip(hall.zone);
+  }
+  // Deep link: #/exhibit?zone=history (언어 전환 복원 중에는 무시)
+  if (!restoring && query.zone && (ZONE_MAP[query.zone] || query.zone === 'hall')) {
     setTimeout(() => { hall.travelTo(query.zone); }, 60);
-  } else {
+  } else if (!restoring) {
     updateZoneChip('hall');
   }
 
-  const debugApi = { hall, queue, vmode, zone: () => hall.debug(), handleVCommand };
-  if (app && app.setDebug) app.setDebug({ hall: () => hall.debug() });
+  const debugApi = { hall, queue, vmode, zone: () => hall.debug(), handleVCommand, pose: () => hall.getPose() };
+  if (app && app.setDebug) app.setDebug({ hall: () => hall.debug(), pose: () => hall.getPose() });
   window.__exhibit = debugApi;
 
   return () => {
     clearTimeout(toastTimer);
+    // 언어만 바꿔 다시 그리는 중이면 지금 위치·시선을 저장해 두었다가 새 화면에서 그대로 복원합니다.
+    try { if (app && app.isLangSwitchPending && app.isLangSwitchPending()) lastPose = hall.getPose(); } catch (_) {}
     try { queue.cancel(); } catch (_) {}
     try { vRecog && vRecog.stop(); } catch (_) {}
     try { hall.destroy(); } catch (e) { console.warn('[hall destroy]', e && e.message); }

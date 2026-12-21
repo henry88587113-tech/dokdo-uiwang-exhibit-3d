@@ -187,6 +187,27 @@ export function getStats() {
 }
 function sampleCertToday(certs, today) { return certs.filter((c) => todayKey(new Date(c.t)) === today).length + 2; }
 
+// ---------------- 관람 완료 구역 (인증서 발급 조건) ----------------
+// 3D·2D 전시관에서 실제로 둘러본 구역만 기록합니다. 인증서는 4개 구역을 모두 관람한 뒤에 발급됩니다.
+const ZONES_KEY = 'dokdo_exhibit_zones_v1';
+export const VISIT_ZONE_IDS = ['history', 'eco', 'uiwang', 'cert'];
+export function getVisitedZones() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ZONES_KEY) || '[]');
+    const list = Array.isArray(raw) ? raw : [];
+    return [...new Set(list.filter((z) => VISIT_ZONE_IDS.includes(z)))];
+  } catch (_) { return []; }
+}
+export function markZoneVisited(id) {
+  if (!VISIT_ZONE_IDS.includes(id)) return false;
+  const cur = getVisitedZones();
+  if (cur.includes(id)) return false;
+  cur.push(id);
+  try { localStorage.setItem(ZONES_KEY, JSON.stringify(cur)); } catch (_) {}
+  return true;
+}
+export function clearVisitedZones() { try { localStorage.removeItem(ZONES_KEY); } catch (_) {} }
+
 // ---------------- 엑셀 내보내기용 데이터 ----------------
 export function exportData() {
   const st = read();

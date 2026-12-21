@@ -1,10 +1,10 @@
 // 3D 디지털 독도 전시관 — 홈(랜딩)
-import { t, L } from '../core/i18n.js?v=20261221-ctrl2';
-import { esc } from '../core/ui.js?v=20261221-ctrl2';
-import { ZONES, EXHIBIT_TITLE, ORG_NAME, PHOTO } from '../data/content.js?v=20261221-ctrl2';
-import { getYoutube } from '../core/store.js?v=20261221-ctrl2';
-import { headerHtml, footerHtml, bindCommon, openCinemaModal, openSourcesModal, openGuideModal, HUB_URL } from './common.js?v=20261221-ctrl2';
-import { ytThumbSrc, mountYtThumbs } from '../core/ytthumb.js?v=20261221-ctrl2';
+import { t, L } from '../core/i18n.js?v=20261221-muse1';
+import { esc } from '../core/ui.js?v=20261221-muse1';
+import { ZONES, EXHIBIT_TITLE, ORG_NAME, PHOTO } from '../data/content.js?v=20261221-muse1';
+import { getYoutube } from '../core/store.js?v=20261221-muse1';
+import { headerHtml, footerHtml, bindCommon, openCinemaModal, openSourcesModal, openGuideModal, HUB_URL } from './common.js?v=20261221-muse1';
+import { ytThumbSrc, mountYtThumbs } from '../core/ytthumb.js?v=20261221-muse1';
 
 const ZONE_IMG = {
   history: PHOTO.doc1906,
@@ -91,12 +91,10 @@ export function mountHome(root) {
           <p>${esc(t('전시관 메인 홀 정면의 초대형 LED 스크린에서 독도 소개 영상을 16:9 영상 화면으로 재생합니다.'))}</p>
           <ul>
             <li>${esc(t('유튜브 공식 임베드(youtube-nocookie.com)로 안전하게 재생'))}</li>
-            <li>${esc(t('관리자는 URL 한 줄만 붙여넣으면 영상이 바로 교체'))}</li>
             <li>${esc(t('기본 영상: 대한민국 외교부 공식 영상 (다국어 자막 지원)'))}</li>
           </ul>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
             <button type="button" class="btn btn-gold" id="led-play-btn">▶ ${esc(t('지금 재생'))}</button>
-            <a class="btn btn-white" href="#/admin">⚙️ ${esc(t('영상 교체 (관리자)'))}</a>
           </div>
         </div>
       </div>

@@ -1,10 +1,10 @@
 // 3D 디지털 독도 전시관 — 유튜브 영상 페이지 (#/video)
-import { t, getLang } from '../core/i18n.js?v=20261221-ctrl2';
-import { esc } from '../core/ui.js?v=20261221-ctrl2';
-import { getYoutube } from '../core/store.js?v=20261221-ctrl2';
-import { PHOTO } from '../data/content.js?v=20261221-ctrl2';
-import { headerHtml, footerHtml, bindCommon } from './common.js?v=20261221-ctrl2';
-import { ytThumbSrc, mountYtThumbs } from '../core/ytthumb.js?v=20261221-ctrl2';
+import { t, getLang } from '../core/i18n.js?v=20261221-muse1';
+import { esc } from '../core/ui.js?v=20261221-muse1';
+import { getYoutube } from '../core/store.js?v=20261221-muse1';
+import { PHOTO } from '../data/content.js?v=20261221-muse1';
+import { headerHtml, footerHtml, bindCommon } from './common.js?v=20261221-muse1';
+import { ytThumbSrc, mountYtThumbs } from '../core/ytthumb.js?v=20261221-muse1';
 
 export function mountVideo(root) {
   const v = getYoutube();
@@ -29,7 +29,7 @@ export function mountVideo(root) {
           <div class="video-meta">
             <span class="chip red">● MAIN LED</span>
             <span class="chip">${esc(v.channel || 'YouTube')}</span>
-            <span class="chip gold">${v.isDefault ? esc(t('기본 공식 영상')) : esc(t('관리자 설정 영상'))}</span>
+            <span class="chip gold">${v.isDefault ? esc(t('기본 공식 영상')) : esc(t('등록된 영상'))}</span>
             <span class="chip">ID: ${esc(v.id)}</span>
           </div>
         </div>
@@ -39,11 +39,9 @@ export function mountVideo(root) {
             <div><b style="font-family:var(--serif);font-size:16.5px;color:var(--navy)">${esc(v.title || 'YouTube')}</b><div style="font-size:12px;color:var(--muted)">${esc(v.channel || '')}</div></div>
           </div>
           <div class="vi-row"><span class="vi-ico">▶</span><div><b>${esc(t('16:9 영상 보기 플레이어'))}</b><p>${esc(t('유튜브 공식 임베드(youtube-nocookie.com)로 재생하며, 3D 전시관 메인 스크린과 같은 영상을 사용합니다.'))}</p></div></div>
-          <div class="vi-row"><span class="vi-ico">⚙️</span><div><b>${esc(t('URL 한 줄로 영상 교체'))}</b><p>${esc(t('관리자가 [전용 관리자]에서 유튜브 URL을 붙여넣으면 메인 스크린·홈·이 페이지가 한 번에 새 영상으로 바뀝니다.'))}</p></div></div>
           <div class="vi-row"><span class="vi-ico">🌏</span><div><b>${esc(t('다국어 자막'))}</b><p>${esc(t('기본 영상은 대한민국 외교부 공식 영상으로, 설정(CC)에서 영어·베트남어·인도네시아어 등 여러 언어 자막을 켤 수 있습니다.'))}</p></div></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <a class="btn btn-primary btn-sm" href="#/exhibit">🏛️ ${esc(t('3D 전시관에서 보기'))}</a>
-            <a class="btn btn-ghost btn-sm" href="#/admin">⚙️ ${esc(t('전용 관리자'))}</a>
             <a class="btn btn-ghost btn-sm" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
           </div>
         </aside>

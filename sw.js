@@ -2,8 +2,8 @@
 // · GitHub Pages 하위 경로(/dokdo-uiwang-exhibit-3d/)에서도 스코프가 정확히 맞도록 모든 경로를 상대 경로로 씁니다.
 // · HTML·CSS·JS(앱 껍데기)는 항상 네트워크 우선(no-cache 재검증) → 오프라인일 때만 캐시 사용.
 // · 이미지·외부 요청은 서비스 워커가 가로채지 않습니다.
-const VERSION = 'dokdo-exhibit-v7-2026-12-21-ctrl2';
-const V = '20261221-ctrl2';
+const VERSION = 'dokdo-exhibit-v8-2026-12-21-muse1';
+const V = '20261221-muse1';
 const CORE = [
   './',
   './index.html',

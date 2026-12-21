@@ -1,7 +1,7 @@
 // 3D 디지털 독도 전시관 — 0원 자체 다국어(i18n) 엔진 (KO · EN · JA · ZH · VI · ID · ES)
 // · 브라우저 자동번역(notranslate)은 잠가 두고, 우리 사전으로만 번역합니다.
 // · 화면은 t('한국어 원문') / localize({ko,en,...}) 로 그려지고, 언어를 바꾸면 현재 화면을 다시 그립니다.
-import { DICT } from '../data/i18n-dict.js?v=20261221-ctrl2';
+import { DICT } from '../data/i18n-dict.js?v=20261221-muse1';
 
 export const LANGS = [
   { code: 'ko', label: 'KO', name: '한국어', htmlLang: 'ko' },
@@ -53,12 +53,20 @@ export function L(obj) {
   return obj[lang] ?? obj.en ?? obj.ko ?? '';
 }
 
+function applyDocTitle() {
+  try {
+    const row = DICT['doc.title'];
+    if (!row) return;
+    document.title = lang === 'ko' ? '3D 디지털 독도 전시관 — (사)영토지킴이 독도사랑회 의왕지회' : (row[IDX[lang]] ?? row[0]);
+  } catch (_) {}
+}
 export function setLang(code) {
   if (!LANGS.some((l) => l.code === code)) return;
   const changed = code !== lang;
   lang = code;
   try { localStorage.setItem(LS_KEY, code); } catch (_) {}
   document.documentElement.lang = langInfo().htmlLang;
+  applyDocTitle();
   renderSwitches();
   if (changed) listeners.forEach((fn) => { try { fn(code); } catch (e) { console.warn('[i18n listener]', e); } });
 }
@@ -90,6 +98,7 @@ function renderSwitches() {
 let delegated = false;
 export function initI18n() {
   document.documentElement.lang = langInfo().htmlLang;
+  applyDocTitle();
   if (delegated) return;
   delegated = true;
   const onChange = (e) => {

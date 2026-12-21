@@ -1,8 +1,8 @@
 // 3D 디지털 독도 전시관 — Three.js 박물관 홀 (중앙 LED 스크린 + 4개 전시 구역 + 자유 이동)
 // · 밝은 박물관 조명, 실사 독도 사진 패널, 클릭 확대, WASD/방향키/바닥 클릭/방향 패드/빠른 이동 칩
-import * as THREE from '../vendor/three.module.min.js?v=20261221-ctrl2';
-import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, PHOTO } from '../data/content.js?v=20261221-ctrl2';
-import { getUploads } from '../core/store.js?v=20261221-ctrl2';
+import * as THREE from '../vendor/three.module.min.js?v=20261221-muse1';
+import { ZONES, ZONE_MAP, HISTORY, ECOLOGY, UIWANG, PHOTO } from '../data/content.js?v=20261221-muse1';
+import { getUploads } from '../core/store.js?v=20261221-muse1';
 
 const HALL = { x: 17, z: 13, y: 9.4 };
 const FONT = '"Noto Sans CJK KR","Noto Sans KR","Malgun Gothic",system-ui,sans-serif';
@@ -349,7 +349,7 @@ export function mountHall(container, opts = {}) {
     let y = H * 0.44; g.textAlign = 'center';
     for (const ln of lines) { g.fillText(ln, W / 2, y); y += Math.round(W * 0.1); }
     g.fillStyle = 'rgba(230,225,255,.85)'; g.font = `600 ${Math.round(W * 0.05)}px ${FONT}`;
-    const sl = wrapLines(g, t('이름·소속을 넣고 나만의 인증서를 PNG로 받아 보세요'), W - 100, 2);
+    const sl = wrapLines(g, t('이름·소속을 넣고 나만의 인증서를 그림 파일로 저장해 보세요'), W - 100, 2);
     y += 6; for (const ln of sl) { g.fillText(ln, W / 2, y); y += Math.round(W * 0.065); }
     g.fillStyle = '#f0d27a'; g.font = `900 ${Math.round(W * 0.055)}px ${FONT}`; g.fillText('＋ ' + t('클릭해서 크게 보기'), W / 2, H - 34);
   }
@@ -939,6 +939,43 @@ export function mountHall(container, opts = {}) {
       const map = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD' };
       const code = map[dir]; if (!code) return;
       if (down) { keys.add(code); state.target = null; if (state.seated) standUp(); } else keys.delete(code);
+    },
+    // 짧은 톡(클릭)에도 한 걸음은 확실히 움직이도록 — 카메라 기준 상하좌우로 이동
+    stepDir(dir, dist = 1.4) {
+      if (state.seated) standUp();
+      clearHover();
+      const y = state.camYaw;
+      const fx = -Math.sin(y), fz = -Math.cos(y), rx = Math.cos(y), rz = -Math.sin(y);
+      let dx = 0, dz = 0;
+      if (dir === 'up') { dx = fx; dz = fz; }
+      else if (dir === 'down') { dx = -fx; dz = -fz; }
+      else if (dir === 'left') { dx = -rx; dz = -rz; }
+      else if (dir === 'right') { dx = rx; dz = rz; }
+      else return false;
+      state.target = null; state.restYaw = null;
+      walkTo(state.x + dx * dist, state.z + dz * dist);
+      return true;
+    },
+    // 현재 위치·시선 저장/복원 (언어를 바꿔도 입구로 초기화되지 않게)
+    getPose() {
+      return { x: state.x, z: state.z, yaw: state.yaw, camYaw: state.camYaw, camYawTarget: state.camYawTarget, zone: state.zone, seated: !!state.seated, seatId: state.seatId, seatTop: state.seatTop };
+    },
+    setPose(p) {
+      if (!p) return false;
+      clearHover(); standUp();
+      state.x = Number.isFinite(p.x) ? p.x : 0; state.z = Number.isFinite(p.z) ? p.z : 6.4;
+      state.yaw = Number.isFinite(p.yaw) ? p.yaw : 0;
+      state.camYaw = Number.isFinite(p.camYaw) ? p.camYaw : 0;
+      state.camYawTarget = Number.isFinite(p.camYawTarget) ? p.camYawTarget : state.camYaw;
+      state.target = null; state.restYaw = null; state.moving = false;
+      avatar.rotation.y = state.yaw; avatar.position.set(state.x, 0, state.z);
+      if (p.seated && p.seatId) { const b = benches.find((x) => x.id === p.seatId); if (b) sitAtBench(b); }
+      const sy = Math.sin(state.camYaw), cy = Math.cos(state.camYaw);
+      state.camPos.set(clampCamX(state.x + sy * CAM.dist), CAM.height, clampCamZ(state.z + cy * CAM.dist));
+      state.camLook.set(state.x - sy * CAM.lookAhead, CAM.lookY, state.z - cy * CAM.lookAhead);
+      camera.position.copy(state.camPos); camera.lookAt(state.camLook);
+      setZone(computeZone());
+      return true;
     },
     rebuild() {
       records.forEach((r) => {

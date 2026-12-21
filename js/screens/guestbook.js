@@ -1,10 +1,11 @@
 // 3D 디지털 독도 전시관 — 방명록 (#/guestbook)
-import { t, getLang } from '../core/i18n.js?v=20261221-ctrl2';
-import { esc, toast, fmtDate } from '../core/ui.js?v=20261221-ctrl2';
-import { listGuestbook, addGuestbook, deleteGuestbook } from '../core/store.js?v=20261221-ctrl2';
-import { headerHtml, footerHtml, bindCommon } from './common.js?v=20261221-ctrl2';
+import { t, getLang } from '../core/i18n.js?v=20261221-muse1';
+import { esc, toast, fmtDate } from '../core/ui.js?v=20261221-muse1';
+import { listGuestbook, addGuestbook, deleteGuestbook, markZoneVisited } from '../core/store.js?v=20261221-muse1';
+import { headerHtml, footerHtml, bindCommon } from './common.js?v=20261221-muse1';
 
 export function mountGuestbook(root) {
+  markZoneVisited('cert'); // 인증서·방명록 존을 실제로 방문한 것으로 기록
   root.innerHTML = `
     ${headerHtml('guestbook')}
     <main class="page notranslate" translate="no">
