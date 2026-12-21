@@ -138,6 +138,11 @@ export function mountExhibit(root, app) {
           <button type="button" data-travel="cert">🎓 ${esc(t('인증서·방명록'))}</button>
           <button type="button" data-travel="hall" class="primary">📺 ${esc(t('메인 스크린'))}</button>
         </div>
+            <div class="cam-ctl" id="pg-camctl" role="group" aria-label="${esc(t('시선 360도 회전'))}">
+          <button type="button" class="cam-btn" data-cam="left" aria-label="${esc(t('왼쪽으로 시선 돌리기'))}" title="${esc(t('왼쪽으로 시선 돌리기'))}">◀</button>
+          <button type="button" class="cam-btn cam-reset" data-cam="reset" aria-label="${esc(t('시선 초기화'))}" title="${esc(t('시선 초기화'))}">🔄</button>
+          <button type="button" class="cam-btn" data-cam="right" aria-label="${esc(t('오른쪽으로 시선 돌리기'))}" title="${esc(t('오른쪽으로 시선 돌리기'))}">▶</button>
+        </div>
       </div>
     </div>`;
   bindCommon(root);
@@ -347,6 +352,52 @@ export function mountExhibit(root, app) {
   const vmode = mountModeToggle(vmodeHost, {
     voiceLabel: `🎤 ${esc(t('말로 움직이기'))}`, keyLabel: `⌨️ ${esc(t('자판으로 움직이기'))}`,
     onChange: (m) => { if (m === 'key') { try { vcmdInput && vcmdInput.blur(); } catch (_) {} } },
+  });
+
+  // ---------- 오른쪽 시선 회전 필(◀ 🔄 ▶) — 톡(≈30°) · 꾹(연속) · 🔄 정면 복귀 (20261221-ctrl1) ----------
+  const camCtl = root.querySelector('#pg-camctl');
+  const ROT_SPEED = 2.1, ROT_TAP_STEP = 0.52;
+  let rotHold = null, rotRaf = 0;
+  function endRotHold(e) {
+    if (!rotHold) return;
+    if (e && e.pointerId != null && rotHold.id != null && e.pointerId !== rotHold.id) return;
+    const { btn, applied, dir } = rotHold;
+    rotHold = null; btn.classList.remove('active');
+    if (applied < ROT_TAP_STEP) hall.turnBy(dir * (ROT_TAP_STEP - applied));
+  }
+  function rotTick() {
+    rotRaf = 0;
+    if (!rotHold) return;
+    const now = performance.now();
+    const dt = Math.min(0.1, (now - rotHold.last) / 1000); rotHold.last = now;
+    const d = rotHold.dir * ROT_SPEED * dt;
+    hall.turnBy(d); rotHold.applied += Math.abs(d);
+    rotRaf = requestAnimationFrame(rotTick);
+  }
+  camCtl?.querySelectorAll('.cam-btn').forEach((btn) => {
+    const kind = btn.dataset.cam;
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+    if (kind === 'reset') {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault(); try { btn.blur(); } catch (_) {}
+        hall.turnTo(0);
+        try { toast('↺ ' + t('시선 초기화'), 1100); } catch (_) {}
+      });
+      return;
+    }
+    const dir = kind === 'left' ? 1 : -1; // ◀ = 시점 왼쪽 · ▶ = 시점 오른쪽 (turnBy + = 왼쪽)
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.button != null && e.button > 0) return;
+      e.preventDefault();
+      try { btn.setPointerCapture && btn.setPointerCapture(e.pointerId); } catch (_) {}
+      if (rotHold && rotHold.btn) rotHold.btn.classList.remove('active');
+      rotHold = { dir, id: e.pointerId, btn, applied: 0, last: performance.now() };
+      btn.classList.add('active');
+      if (!rotRaf) rotRaf = requestAnimationFrame(rotTick);
+    });
+    btn.addEventListener('pointerup', endRotHold);
+    btn.addEventListener('pointercancel', endRotHold);
+    btn.addEventListener('lostpointercapture', endRotHold);
   });
 
   // HUD wiring

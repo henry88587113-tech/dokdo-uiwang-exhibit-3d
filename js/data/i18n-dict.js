@@ -213,4 +213,8 @@ export const DICT = {
   '이 브라우저는 음성 인식을 지원하지 않아요. 아래 명령 칩을 눌러 주세요!': ['This browser does not support speech recognition. Tap the command chips below!', 'このブラウザは音声認識に対応していません。下のコマンドチップを押してください！', '此浏览器不支持语音识别，请点下面的命令按钮！', 'Trình duyệt này không hỗ trợ nhận dạng giọng nói. Hãy bấm lệnh bên dưới!', 'Peramban ini tidak mendukung pengenalan suara. Ketuk chip perintah di bawah!', 'Este navegador no admite reconocimiento de voz. ¡Toca los botones de abajo!'],
   '말을 못 들었어요. 다시 한 번 말해 주세요.': ['I did not catch that. Please try again.', '聞き取れませんでした。もう一度話してください。', '没听清，请再说一次。', 'Không nghe rõ. Hãy nói lại nhé.', 'Tidak terdengar. Coba lagi ya.', 'No te oí. Inténtalo otra vez.'],
   '마이크를 쓸 수 없어요. 아래 명령 입력창·칩을 이용해 주세요!': ['Microphone unavailable. Use the command box or chips below!', 'マイクを使えません。下の命令入力欄・チップを使ってください！', '无法使用麦克风，请用下面的命令输入框或按钮！', 'Không dùng được mic. Hãy dùng ô lệnh hoặc nút bên dưới!', 'Mikrofon tidak tersedia. Gunakan kotak perintah atau chip di bawah!', 'Micrófono no disponible. ¡Usa la caja de comandos o los botones de abajo!'],
+  '시선 360도 회전': ['Turn view 360°', '視点を360度回す', '视角360度旋转', 'Xoay góc nhìn 360°', 'Putar pandangan 360°', 'Girar vista 360°'],
+  '왼쪽으로 시선 돌리기': ['Turn view left', '視点を左へ回す', '向左转动视角', 'Xoay góc nhìn sang trái', 'Putar pandangan ke kiri', 'Girar vista a la izquierda'],
+  '오른쪽으로 시선 돌리기': ['Turn view right', '視点を右へ回す', '向右转动视角', 'Xoay góc nhìn sang phải', 'Putar pandangan ke kanan', 'Girar vista a la derecha'],
+  '시선 초기화': ['Reset view', '視点をリセット', '重置视角', 'Đặt lại góc nhìn', 'Atur ulang pandangan', 'Restablecer vista'],
 };
